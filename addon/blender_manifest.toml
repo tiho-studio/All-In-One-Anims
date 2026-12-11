@@ -1,0 +1,23 @@
+schema_version = "1.0.0"
+
+id = "game_character_all_in_one"
+version = "2.1.0"
+name = "Game Character All in One"
+tagline = "Merge one skinned character with many animation FBX files"
+maintainer = "tiho.studio"
+type = "add-on"
+
+website = "https://tiho.studio/"
+
+tags = ["Import-Export", "Animation", "Rigging"]
+
+blender_version_min = "5.3.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 tiho.studio"]
+
+[permissions]
+files = "Read the FBX files you choose and write the merged FBX"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", ".*"]

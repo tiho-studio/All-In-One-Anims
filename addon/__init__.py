@@ -1,200 +1,1390 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Game Character All in One - free Blender add-on by tiho.studio
+# https://tiho.studio/
+
+"""Game Character All in One - by tiho.studio (https://tiho.studio/).
+
+Combines one skinned character FBX with any number of animation-only FBX files
+that use the same skeleton, and writes a single FBX that holds the character
+plus one named animation take per accepted source file.
+
+How it works, in short:
+
+* Every input is read by a small built-in binary FBX reader first, so problems
+  (missing files, ASCII FBX, no animation, several takes, unknown bones) are
+  reported before Blender imports anything.
+* All work happens in a temporary scene. The scene you were working in, its
+  objects and your Actions are never deleted or modified.
+* Each accepted clip becomes exactly one NLA strip named after its source file.
+  The FBX exporter runs in "NLA Strips" mode only, so there is one AnimStack per
+  strip and no duplicate or scene-wide take.
+* The written file is read back and checked (take names, count, animated
+  curves, duration, skeleton and skin) before it replaces the output path.
+
+This is not a retargeter: clips must share bone names, hierarchy, rest pose and
+scale with the base character.
+"""
+
 bl_info = {
     "name": "Game Character All in One",
     "author": "tiho.studio",
-    "doc_url": "https://tiho.studio/",
-    "version": (2, 0, 1),
-    "blender": (3, 6, 0),
+    "version": (2, 1, 0),
+    "blender": (5, 3, 0),
     "location": "View3D > Sidebar > All in One FBX Character",
-    "description": "Free FBX animation merger by tiho.studio. Combine one skinned character with multiple named animation takes.",
+    "description": "Free FBX animation merger by tiho.studio. Combine one skinned "
+                   "character with any number of named animation takes.",
+    "doc_url": "https://tiho.studio/",
+    "tracker_url": "https://github.com/tiho-studio/All-In-One-Anims/issues",
     "category": "Import-Export",
 }
 
-"""Game Character All in One — by tiho.studio
-
-Website: https://tiho.studio/
-
-Blender add-on for combining a skinned character FBX with multiple
-animation-only FBX files that use the same skeleton.
-
-Important implementation notes:
-- The FBX importer is used with animation disabled for the base character.
-- Each animation FBX is imported separately, and its active armature Action
-  is copied to the base armature.
-- Blender 4.4+ Action Slots are explicitly assigned on the destination object
-  and the created NLA strip.
-- A single sequential NLA track is created. Each strip is named from the
-  source FBX filename (without extension).
-- FBX export uses NLA Strips only. All Actions export is deliberately not
-  enabled, preventing duplicate AnimStacks.
-- Source actions created during each temporary import are removed; pre-existing
-  user actions in the scene are never globally deleted.
-
-This tool is not a retargeter. Source and destination skeletons must have
-compatible bone names, hierarchy, and rest-pose orientation.
-"""
+import math
+import mmap
+import os
+import re
+import struct
+import traceback
+import zlib
 
 import bpy
-import os
-import traceback
 from bpy.props import (
-    StringProperty,
     BoolProperty,
     CollectionProperty,
+    EnumProperty,
     IntProperty,
-    FloatProperty,
+    PointerProperty,
+    StringProperty,
 )
 from bpy.types import (
+    AddonPreferences,
+    Menu,
     Operator,
+    OperatorFileListElement,
     Panel,
     PropertyGroup,
     UIList,
-    OperatorFileListElement,
 )
-
+from bpy_extras import anim_utils
 
 # -----------------------------------------------------------------------------
-# Add-on identity / logging
+# Identity
 # -----------------------------------------------------------------------------
 
 ADDON_LABEL = "Game Character All in One"
+ADDON_VERSION = ".".join(str(part) for part in bl_info["version"])
 SIDEBAR_TAB = "All in One FBX Character"
 STUDIO_NAME = "tiho.studio"
 STUDIO_URL = "https://tiho.studio/"
+
 NLA_TRACK_NAME = "All Imported Animations"
-MERGER_LOG = []
+WORK_SCENE_NAME = "All in One - Working"
+RESULT_SCENE_NAME = "All in One Result"
+OWNED_TAG = "gcaio_owned"
+TEMP_SUFFIX = ".gcaio_tmp.fbx"
+
+# NLA strip names are limited to 63 bytes of UTF-8 in Blender; the FBX exporter
+# uses the strip name as the take (AnimStack) name.
+MAX_TAKE_NAME_BYTES = 63
+
+# Rig compatibility tolerances.
+REST_ANGLE_TOLERANCE_DEG = 1.0
+REST_OFFSET_TOLERANCE = 0.01  # fraction of the rig size
+SCALE_TOLERANCE = 0.01
+FPS_TOLERANCE = 0.01
+
+LAST_RESULT = None
 
 
-def log(message):
-    message = str(message)
-    MERGER_LOG.append(message)
-    print(f"[{ADDON_LABEL} | {STUDIO_NAME}] {message}")
+# -----------------------------------------------------------------------------
+# Minimal binary FBX reader (no bpy)
+# -----------------------------------------------------------------------------
+# Only what the add-on needs: frame rate, animation takes and their curves,
+# skeleton nodes, skin deformers. Mesh data is skipped without being read.
+
+FBX_MAGIC = b"Kaydara FBX Binary  \x00"
+FBX_KTIME_V7 = 46186158000
+FBX_KTIME_V8 = 141120000
+FBX_MIN_VERSION = 7100
+FBX_NAME_SEPARATOR = b"\x00\x01"
+# TimeMode enum -> frames per second (same table as Blender's FBX add-on).
+FBX_TIME_MODES = {
+    1: 120.0, 2: 100.0, 3: 60.0, 4: 50.0, 5: 48.0, 6: 30.0, 7: 30.0,
+    8: 30.0 / 1.001, 9: 30.0 / 1.001, 10: 25.0, 11: 24.0, 13: 24.0 / 1.001,
+    15: 96.0, 16: 72.0, 17: 60.0 / 1.001, 18: 120.0 / 1.001,
+}
+FBX_BONE_TYPES = {"LimbNode", "Root"}
+_FBX_SCALARS = {
+    b"Y": "<h", b"C": "<?", b"I": "<i", b"F": "<f", b"D": "<d", b"L": "<q",
+}
+_FBX_ARRAYS = {b"f": "f", b"d": "d", b"l": "q", b"i": "i", b"b": "b"}
+
+
+class FbxReadError(Exception):
+    """The file cannot be used as a binary FBX."""
+
+
+class FbxTake:
+    def __init__(self, name):
+        self.name = name
+        self.duration = 0.0      # seconds
+        self.curve_count = 0     # curves that hold at least one key
+        self.key_count = 0
+        self.has_motion = False  # at least one curve changes value
+        self.animated_nodes = set()
+
+
+class FbxInfo:
+    def __init__(self):
+        self.version = 0
+        self.fps = 0.0
+        self.takes = []
+        self.bones = {}          # bone name -> parent bone name or None
+        self.skin_count = 0
+        self.mesh_count = 0
+
+    @property
+    def keyed_takes(self):
+        return [take for take in self.takes if take.curve_count > 0]
+
+
+def _fbx_text(raw):
+    return raw.split(FBX_NAME_SEPARATOR)[0].decode("utf-8", "replace")
+
+
+class _FbxReader:
+    def __init__(self, data):
+        self.data = data
+        self.size = len(data)
+        if self.size < 27 or data[:21] != FBX_MAGIC:
+            head = bytes(data[:4096])
+            if b"FBXHeaderExtension" in head or head.lstrip().startswith(b";"):
+                raise FbxReadError(
+                    "this is an ASCII (text) FBX. Blender's FBX importer only reads binary FBX; "
+                    "re-export it as binary")
+            raise FbxReadError("this is not an FBX file")
+        self.version = struct.unpack_from("<I", data, 23)[0]
+        if self.version < FBX_MIN_VERSION:
+            raise FbxReadError(
+                f"FBX version {self.version} is too old for Blender's importer "
+                f"(needs {FBX_MIN_VERSION} or newer)")
+        self.wide = self.version >= 7500
+        self.header = struct.Struct("<QQQ" if self.wide else "<III")
+
+    def children(self, pos, end):
+        """Yield (name, prop_count, props_pos, children_pos, node_end)."""
+        header_size = self.header.size
+        while pos + header_size + 1 <= end:
+            node_end, prop_count, props_len = self.header.unpack_from(self.data, pos)
+            if node_end == 0:
+                return
+            if node_end > self.size or node_end <= pos:
+                raise FbxReadError("the file is truncated or corrupt")
+            name_len = self.data[pos + header_size]
+            name_pos = pos + header_size + 1
+            name = bytes(self.data[name_pos:name_pos + name_len])
+            props_pos = name_pos + name_len
+            yield name, prop_count, props_pos, props_pos + props_len, node_end
+            pos = node_end
+
+    def props(self, pos, count, arrays=False):
+        data = self.data
+        values = []
+        for _ in range(count):
+            kind = bytes(data[pos:pos + 1])
+            pos += 1
+            if kind in _FBX_SCALARS:
+                fmt = _FBX_SCALARS[kind]
+                values.append(struct.unpack_from(fmt, data, pos)[0])
+                pos += struct.calcsize(fmt)
+            elif kind in (b"S", b"R"):
+                length = struct.unpack_from("<I", data, pos)[0]
+                pos += 4
+                values.append(bytes(data[pos:pos + length]))
+                pos += length
+            elif kind in _FBX_ARRAYS:
+                length, encoding, byte_len = struct.unpack_from("<III", data, pos)
+                pos += 12
+                if arrays:
+                    raw = bytes(data[pos:pos + byte_len])
+                    if encoding == 1:
+                        raw = zlib.decompress(raw)
+                    values.append(struct.unpack(f"<{length}{_FBX_ARRAYS[kind]}", raw))
+                else:
+                    values.append(None)
+                pos += byte_len
+            else:
+                raise FbxReadError("the file contains an unknown FBX property type")
+        return values
+
+    def properties70(self, pos, end):
+        result = {}
+        for name, count, props_pos, kids_pos, node_end in self.children(pos, end):
+            if name != b"Properties70":
+                continue
+            for p_name, p_count, p_pos, _kids, _end in self.children(kids_pos, node_end):
+                if p_name == b"P":
+                    values = self.props(p_pos, p_count)
+                    if values and isinstance(values[0], bytes):
+                        result[values[0]] = values[4:]
+        return result
+
+
+def read_fbx_info(filepath):
+    """Read frame rate, takes, bones and skin count from a binary FBX file."""
+    try:
+        with open(filepath, "rb") as handle:
+            try:
+                data = mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ)
+            except ValueError:
+                raise FbxReadError("the file is empty")
+            try:
+                return _read_fbx_info(data)
+            finally:
+                data.close()
+    except FbxReadError:
+        raise
+    except OSError as exc:
+        raise FbxReadError(f"the file cannot be opened ({exc.strerror or exc})")
+    except (struct.error, zlib.error, IndexError, ValueError, OverflowError):
+        raise FbxReadError("the file is truncated or corrupt")
+
+
+def _read_fbx_info(data):
+    reader = _FbxReader(data)
+    info = FbxInfo()
+    info.version = reader.version
+    ktime = FBX_KTIME_V8 if reader.version >= 8000 else FBX_KTIME_V7
+
+    settings = {}
+    models = {}       # id -> (name, type)
+    stacks = {}       # id -> (name, properties)
+    layers = set()
+    curve_nodes = set()
+    curves = {}       # id -> (key_count, has_motion, first_time, last_time)
+    links = []        # (kind, child, parent)
+
+    for name, _count, _props_pos, kids_pos, node_end in reader.children(27, reader.size):
+        if name == b"GlobalSettings":
+            settings = reader.properties70(kids_pos, node_end)
+        elif name == b"Objects":
+            for o_name, o_count, o_pos, o_kids, o_end in reader.children(kids_pos, node_end):
+                if o_name not in (b"Model", b"Deformer", b"Geometry", b"AnimationStack",
+                                  b"AnimationLayer", b"AnimationCurveNode", b"AnimationCurve"):
+                    continue
+                values = reader.props(o_pos, o_count)
+                if len(values) < 3 or not isinstance(values[0], int):
+                    continue
+                uid = values[0]
+                kind = values[2].decode("utf-8", "replace") if isinstance(values[2], bytes) else ""
+                if o_name == b"Model":
+                    models[uid] = (_fbx_text(values[1]), kind)
+                elif o_name == b"Deformer":
+                    info.skin_count += kind == "Skin"
+                elif o_name == b"Geometry":
+                    info.mesh_count += kind == "Mesh"
+                elif o_name == b"AnimationStack":
+                    stacks[uid] = (_fbx_text(values[1]), reader.properties70(o_kids, o_end))
+                elif o_name == b"AnimationLayer":
+                    layers.add(uid)
+                elif o_name == b"AnimationCurveNode":
+                    curve_nodes.add(uid)
+                else:
+                    times, key_values = (), ()
+                    for c_name, c_count, c_pos, _k, _e in reader.children(o_kids, o_end):
+                        if c_name == b"KeyTime":
+                            times = reader.props(c_pos, c_count, arrays=True)[0] or ()
+                        elif c_name == b"KeyValueFloat":
+                            key_values = reader.props(c_pos, c_count, arrays=True)[0] or ()
+                    moving = bool(key_values) and (max(key_values) - min(key_values)) > 1e-6
+                    curves[uid] = (len(times), moving,
+                                   times[0] if times else 0, times[-1] if times else 0)
+        elif name == b"Connections":
+            for c_name, c_count, c_pos, _k, _e in reader.children(kids_pos, node_end):
+                if c_name == b"C":
+                    values = reader.props(c_pos, c_count)
+                    if len(values) >= 3 and isinstance(values[0], bytes):
+                        links.append((values[0], values[1], values[2]))
+
+    # Frame rate.
+    time_mode = settings.get(b"TimeMode", [None])[0]
+    custom = settings.get(b"CustomFrameRate", [25.0])[0]
+    fps = FBX_TIME_MODES.get(time_mode, custom)
+    info.fps = float(fps) if isinstance(fps, (int, float)) and fps > 0 else 25.0
+
+    # Skeleton.
+    model_parent = {}
+    layer_stack = {}
+    node_layer = {}
+    node_model = {}
+    curve_node = {}
+    for kind, child, parent in links:
+        if child in models and parent in models and kind == b"OO":
+            model_parent[child] = parent
+        elif child in layers and parent in stacks:
+            layer_stack[child] = parent
+        elif child in curve_nodes and parent in layers:
+            node_layer[child] = parent
+        elif child in curve_nodes and parent in models:
+            node_model[child] = parent
+        elif child in curves and parent in curve_nodes:
+            curve_node.setdefault(child, parent)
+    for uid, (model_name, kind) in models.items():
+        if kind in FBX_BONE_TYPES:
+            parent = model_parent.get(uid)
+            parent_bone = models[parent][0] if parent in models and models[parent][1] in FBX_BONE_TYPES else None
+            info.bones[model_name] = parent_bone
+
+    # Takes.
+    takes = {uid: FbxTake(stack_name) for uid, (stack_name, _props) in stacks.items()}
+    spans = {}
+    for curve_id, (key_count, moving, first, last) in curves.items():
+        node = curve_node.get(curve_id)
+        stack = layer_stack.get(node_layer.get(node))
+        take = takes.get(stack)
+        if take is None or key_count == 0:
+            continue
+        take.curve_count += 1
+        take.key_count += key_count
+        take.has_motion = take.has_motion or moving
+        model = node_model.get(node)
+        if model in models:
+            take.animated_nodes.add(models[model][0])
+        low, high = spans.get(stack, (first, last))
+        spans[stack] = (min(low, first), max(high, last))
+    for uid, take in takes.items():
+        props = stacks[uid][1]
+        start = props.get(b"LocalStart", [None])[0]
+        stop = props.get(b"LocalStop", [None])[0]
+        if isinstance(start, int) and isinstance(stop, int) and stop > start:
+            take.duration = (stop - start) / ktime
+        elif uid in spans:
+            take.duration = (spans[uid][1] - spans[uid][0]) / ktime
+        info.takes.append(take)
+    return info
+
+
+# -----------------------------------------------------------------------------
+# Paths and names (no scene access)
+# -----------------------------------------------------------------------------
+
+def clean_path(path):
+    """Resolve Blender-relative paths, strip quotes and normalise."""
+    if not path:
+        return ""
+    value = str(path).strip().strip('"').strip("'").strip()
+    if not value:
+        return ""
+    return os.path.normpath(bpy.path.abspath(value))
+
+
+def path_key(path):
+    """Canonical key: the same file always gives the same key."""
+    value = clean_path(path)
+    if not value:
+        return ""
+    return os.path.normcase(os.path.realpath(value))
+
+
+def has_fbx_extension(path):
+    return str(path).lower().endswith(".fbx")
+
+
+def take_name_from_path(filepath):
+    """The take name is the source file name without its extension."""
+    name = os.path.splitext(os.path.basename(filepath))[0].strip()
+    name = name.replace("\x00", "").replace("\x01", "")
+    return name or "Animation"
+
+
+def fit_take_name(name):
+    """Shorten a name to what an NLA strip (and so an FBX take) can hold."""
+    encoded = name.encode("utf-8")
+    if len(encoded) <= MAX_TAKE_NAME_BYTES:
+        return name
+    return encoded[:MAX_TAKE_NAME_BYTES].decode("utf-8", "ignore").rstrip()
+
+
+def unique_take_name(name, used_keys):
+    """First file keeps its name; later clashes get _02, _03, ... (case-insensitive)."""
+    candidate = fit_take_name(name)
+    index = 1
+    while candidate.casefold() in used_keys:
+        index += 1
+        suffix = f"_{index:02d}"
+        room = MAX_TAKE_NAME_BYTES - len(suffix.encode("utf-8"))
+        candidate = name.encode("utf-8")[:room].decode("utf-8", "ignore").rstrip() + suffix
+    used_keys.add(candidate.casefold())
+    return candidate
+
+
+def format_seconds(seconds):
+    return f"{seconds:.2f} s"
+
+
+# -----------------------------------------------------------------------------
+# Report
+# -----------------------------------------------------------------------------
+
+class MergeAbort(Exception):
+    """Stops the run with a message for the artist (not a bug)."""
+
+
+class Report:
+    """Collects everything one run has to tell the artist."""
+
+    def __init__(self, title):
+        self.title = title
+        self.lines = []          # (level, text); level in INFO, OK, WARNING, ERROR
+        self.accepted = []       # dicts: name, source, frames, fps, duration
+        self.skipped = []        # dicts: source, reason
+        self.output_path = ""
+        self.status = "RUNNING"  # OK, WARNING, FAILED
+        self.summary = ""
+        self.verification = {}
+
+    def add(self, level, text):
+        self.lines.append((level, text))
+        print(f"[{ADDON_LABEL} | {STUDIO_NAME}] {level}: {text}")
+
+    def info(self, text):
+        self.add("INFO", text)
+
+    def ok(self, text):
+        self.add("OK", text)
+
+    def warn(self, text):
+        self.add("WARNING", text)
+
+    def error(self, text):
+        self.add("ERROR", text)
+
+    def skip(self, source, reason):
+        self.skipped.append({"source": source, "reason": reason})
+        self.add("WARNING", f"SKIPPED {os.path.basename(source)}: {reason}")
+
+    @property
+    def warning_count(self):
+        return sum(1 for level, _text in self.lines if level == "WARNING")
+
+    def as_text(self):
+        rows = [f"{ADDON_LABEL} {ADDON_VERSION} - {STUDIO_NAME} ({STUDIO_URL})",
+                f"{self.title}: {self.summary}", ""]
+        rows += [f"[{level}] {text}" for level, text in self.lines]
+        return "\n".join(rows)
+
+
+def store_report(settings, report):
+    """Copy a finished report into the scene settings so the panel can show it."""
+    global LAST_RESULT
+    LAST_RESULT = report
+    settings.report_lines.clear()
+    for level, text in report.lines:
+        line = settings.report_lines.add()
+        line.level = level
+        line.text = text
+    settings.report_title = report.title
+    settings.report_summary = report.summary
+    settings.report_status = report.status
+    settings.report_output = report.output_path
+
+
+# -----------------------------------------------------------------------------
+# Pre-flight checks (files only, nothing is imported)
+# -----------------------------------------------------------------------------
+
+class Job:
+    def __init__(self):
+        self.base_path = ""
+        self.base_info = None
+        self.output_path = ""
+        self.clips = []  # dicts: path, info
+
+
+def preflight(settings, report, check_output=True, overwrite=False):
+    """Check every input file. Returns a Job, or None when the run cannot start."""
+    job = Job()
+    fatal = False
+
+    # Base character.
+    base = clean_path(settings.tpose_fbx)
+    if not base:
+        report.error("Choose the skinned T-pose character FBX first.")
+        fatal = True
+    elif not os.path.isfile(base):
+        report.error(f"Character FBX not found: {base}")
+        fatal = True
+    elif not has_fbx_extension(base):
+        report.error("The character file must be an .fbx file.")
+        fatal = True
+    else:
+        try:
+            info = read_fbx_info(base)
+        except FbxReadError as exc:
+            report.error(f"Character FBX cannot be used: {exc}.")
+            fatal = True
+        else:
+            if not info.bones:
+                report.error("The character FBX has no skeleton (no bones were found).")
+                fatal = True
+            elif not info.skin_count:
+                report.error("The character FBX has no skinned mesh. Use the FBX that holds "
+                             "the mesh and its skin weights, not an animation-only file.")
+                fatal = True
+            else:
+                job.base_path = base
+                job.base_info = info
+                report.ok(f"Character: {os.path.basename(base)} - {len(info.bones)} bones, "
+                          f"{info.skin_count} skinned mesh(es).")
+
+    # Animation list.
+    entries = [clean_path(item.filepath) for item in settings.animations if item.filepath.strip()]
+    if not entries:
+        report.error("Add at least one animation FBX.")
+        fatal = True
+    base_key = path_key(base) if base else ""
+    seen = set()
+    for path in entries:
+        key = path_key(path)
+        if key in seen:
+            report.warn(f"Listed twice, used once: {os.path.basename(path)}")
+            continue
+        seen.add(key)
+        if key == base_key:
+            report.skip(path, "this is the character file, not an animation")
+            continue
+        if not os.path.isfile(path):
+            report.skip(path, f"file not found ({path})")
+            continue
+        if not has_fbx_extension(path):
+            report.skip(path, "not an .fbx file")
+            continue
+        try:
+            info = read_fbx_info(path)
+        except FbxReadError as exc:
+            report.skip(path, str(exc))
+            continue
+        keyed = info.keyed_takes
+        if not keyed:
+            report.skip(path, "no animation keys were found in this file")
+            continue
+        if len(keyed) > 1:
+            names = ", ".join(take.name for take in keyed[:6])
+            report.skip(path, f"the file holds {len(keyed)} takes ({names}). Export one take "
+                              "per FBX so each take can be named after its file")
+            continue
+        if not info.bones:
+            report.skip(path, "no skeleton was found in this file")
+            continue
+        if job.base_info is not None:
+            unknown = sorted(name for name in keyed[0].animated_nodes
+                             if name in info.bones and name not in job.base_info.bones)
+            if unknown and settings.strict_rig_check:
+                shown = ", ".join(unknown[:5]) + (" ..." if len(unknown) > 5 else "")
+                report.skip(path, f"{len(unknown)} animated bone(s) do not exist on the "
+                                  f"character ({shown})")
+                continue
+            if unknown:
+                report.warn(f"{os.path.basename(path)}: {len(unknown)} animated bone(s) do not "
+                            "exist on the character and will be ignored.")
+        job.clips.append({"path": path, "info": info})
+
+    if entries and not job.clips:
+        report.error("None of the listed animation files can be used.")
+        fatal = True
+
+    # Output.
+    if check_output:
+        output = clean_path(settings.output_fbx)
+        output_key = path_key(output) if output else ""
+        if not output:
+            report.error("Choose where to save the output FBX.")
+            fatal = True
+        elif not has_fbx_extension(output):
+            report.error("The output file name must end in .fbx.")
+            fatal = True
+        elif output_key == base_key or output_key in seen:
+            report.error("The output would overwrite one of the input files. Choose a different name.")
+            fatal = True
+        elif os.path.isdir(output):
+            report.error("The output path is a folder. Add a file name ending in .fbx.")
+            fatal = True
+        elif os.path.exists(output) and not overwrite:
+            report.error(f"The output file already exists: {output}. Confirm overwriting it, "
+                         "or choose a different name.")
+            fatal = True
+        else:
+            job.output_path = output
+
+    return None if fatal else job
+
+
+# -----------------------------------------------------------------------------
+# Blender data helpers
+# -----------------------------------------------------------------------------
+
+DATA_COLLECTIONS = (
+    "objects", "meshes", "armatures", "materials", "images", "textures", "actions",
+    "collections", "cameras", "lights", "curves", "node_groups",
+)
+
+
+def snapshot_data():
+    return {name: {block.as_pointer() for block in getattr(bpy.data, name)}
+            for name in DATA_COLLECTIONS}
+
+
+def new_data_since(snapshot, only=None):
+    found = []
+    for name in (only or DATA_COLLECTIONS):
+        known = snapshot[name]
+        found.extend(block for block in getattr(bpy.data, name) if block.as_pointer() not in known)
+    return found
+
+
+def remove_data_since(snapshot, keep=()):
+    """Delete every datablock created after `snapshot`, except the ones in `keep`."""
+    keep_pointers = {block.as_pointer() for block in keep}
+    objects = [block for block in new_data_since(snapshot, ("objects",))
+               if block.as_pointer() not in keep_pointers]
+    if objects:
+        bpy.data.batch_remove(objects)
+    rest = [block for block in new_data_since(snapshot) if block.as_pointer() not in keep_pointers]
+    if rest:
+        bpy.data.batch_remove(rest)
+
+
+def remove_previous_result(context):
+    """Remove what an earlier run left for review. Only tagged data is touched."""
+    result_scenes = [scene for scene in bpy.data.scenes if scene.get(OWNED_TAG)]
+    for scene in result_scenes:
+        if context.window and context.window.scene == scene:
+            fallback = scene.gcaio_source_scene
+            if fallback is None or fallback == scene:
+                fallback = next((s for s in bpy.data.scenes if not s.get(OWNED_TAG)), None)
+            if fallback is None:
+                fallback = bpy.data.scenes.new("Scene")
+            context.window.scene = fallback
+        if any(not obj.get(OWNED_TAG) for obj in scene.objects):
+            # The artist added their own objects to the review scene: keep the scene.
+            del scene[OWNED_TAG]
+            scene.gcaio_source_scene = None
+        else:
+            bpy.data.scenes.remove(scene)
+    owned = []
+    for name in DATA_COLLECTIONS:
+        owned.extend(block for block in getattr(bpy.data, name) if block.get(OWNED_TAG))
+    owned_objects = [block for block in owned if isinstance(block, bpy.types.Object)]
+    if owned_objects:
+        bpy.data.batch_remove(owned_objects)
+    owned = []
+    for name in DATA_COLLECTIONS:
+        owned.extend(block for block in getattr(bpy.data, name) if block.get(OWNED_TAG))
+    if owned:
+        bpy.data.batch_remove(owned)
+
+
+def import_fbx(filepath, use_anim):
+    if not hasattr(bpy.ops.import_scene, "fbx"):
+        raise MergeAbort("Blender's FBX importer is not available. Enable the FBX add-on "
+                         "in Preferences and try again.")
+    try:
+        result = bpy.ops.import_scene.fbx(filepath=filepath, use_anim=use_anim)
+    except RuntimeError as exc:
+        raise RuntimeError(f"Blender could not import the file ({str(exc).strip()})")
+    if "FINISHED" not in result:
+        raise RuntimeError("Blender could not import the file")
+    bpy.context.view_layer.update()
+
+
+def skinned_meshes(objects, armature):
+    return [obj for obj in objects if obj.type == 'MESH' and any(
+        modifier.type == 'ARMATURE' and modifier.object == armature for modifier in obj.modifiers)]
+
+
+def choose_main_armature(objects):
+    """The armature that deforms the most meshes; ties go to the one with more bones."""
+    armatures = [obj for obj in objects if obj.type == 'ARMATURE']
+    if not armatures:
+        return None
+    return max(armatures, key=lambda arm: (len(skinned_meshes(objects, arm)), len(arm.data.bones)))
+
+
+def choose_source_armature(objects, main_armature):
+    """The imported armature that animates and shares the most bones with the character."""
+    armatures = [obj for obj in objects if obj.type == 'ARMATURE']
+    if not armatures:
+        return None
+    main_names = {bone.name for bone in main_armature.data.bones}
+
+    def score(arm):
+        names = {bone.name for bone in arm.data.bones}
+        animated = bool(arm.animation_data and arm.animation_data.action)
+        return (int(animated), len(names & main_names), -len(names - main_names))
+
+    return max(armatures, key=score)
+
+
+_BONE_PATH = re.compile(r'^pose\.bones\["(.*)"\]\.')
+
+
+def slot_fcurves(action, slot):
+    channelbag = anim_utils.action_get_channelbag_for_slot(action, slot)
+    return list(channelbag.fcurves) if channelbag else []
+
+
+def animated_bone_names(fcurves):
+    names = set()
+    for fcurve in fcurves:
+        match = _BONE_PATH.match(fcurve.data_path)
+        if match:
+            names.add(bpy.utils.unescape_identifier(match.group(1)))
+    return names
+
+
+def fcurve_moves(fcurve):
+    points = fcurve.keyframe_points
+    if len(points) < 2:
+        return False
+    values = [0.0] * (len(points) * 2)
+    points.foreach_get("co", values)
+    heights = values[1::2]
+    return max(heights) - min(heights) > 1e-6
+
+
+def fcurves_have_motion(fcurves):
+    return any(fcurve_moves(fcurve) for fcurve in fcurves)
+
+
+def bones_with_moving_location(fcurves):
+    names = set()
+    for fcurve in fcurves:
+        match = _BONE_PATH.match(fcurve.data_path)
+        if match and fcurve.data_path.endswith(".location") and fcurve_moves(fcurve):
+            names.add(bpy.utils.unescape_identifier(match.group(1)))
+    return names
+
+
+def retime_fcurves(fcurves, ratio, origin=1.0):
+    """Scale key times around `origin` so the clip keeps its length in seconds."""
+    for fcurve in fcurves:
+        points = fcurve.keyframe_points
+        count = len(points)
+        if not count:
+            continue
+        for attribute in ("co", "handle_left", "handle_right"):
+            values = [0.0] * (count * 2)
+            points.foreach_get(attribute, values)
+            values[0::2] = [(x - origin) * ratio + origin for x in values[0::2]]
+            points.foreach_set(attribute, values)
+        fcurve.update()
+
+
+def rig_size(armature):
+    heads = [bone.head_local for bone in armature.data.bones]
+    if not heads:
+        return 1.0
+    size = max(max(head[axis] for head in heads) - min(head[axis] for head in heads)
+               for axis in range(3))
+    return size if size > 1e-9 else 1.0
+
+
+def compare_rigs(main_armature, source_armature, fcurves):
+    """Compare a clip's skeleton with the character's.
+
+    Returns (problems, notes, rest_differences). Problems make the clip unusable
+    (it is skipped unless the artist turned the check off). Notes are worth a
+    warning. Rest differences are bones stored in another rest pose: those clips
+    are rebuilt from their absolute bone transforms, see rebake_action().
+    """
+    problems = []
+    notes = []
+    animated_bones = animated_bone_names(fcurves)
+    sliding = bones_with_moving_location(fcurves)
+    main_bones = main_armature.data.bones
+    source_bones = source_armature.data.bones
+
+    missing = sorted(name for name in animated_bones if name not in main_bones)
+    if missing:
+        shown = ", ".join(missing[:5]) + (" ..." if len(missing) > 5 else "")
+        problems.append(f"{len(missing)} animated bone(s) do not exist on the character ({shown})")
+
+    shared = [bone for bone in source_bones if bone.name in main_bones]
+    if not shared:
+        problems.append("no bone names match the character")
+        return problems, notes, []
+
+    hierarchy = [bone.name for bone in shared
+                 if (bone.parent.name if bone.parent else None)
+                 != (main_bones[bone.name].parent.name if main_bones[bone.name].parent else None)]
+    if hierarchy:
+        shown = ", ".join(hierarchy[:5]) + (" ..." if len(hierarchy) > 5 else "")
+        problems.append(f"{len(hierarchy)} bone(s) have a different parent ({shown})")
+
+    main_scale = main_armature.matrix_world.to_scale()
+    source_scale = source_armature.matrix_world.to_scale()
+    if any(abs(a - b) > SCALE_TOLERANCE * max(abs(a), abs(b), 1e-9)
+           for a, b in zip(main_scale, source_scale)):
+        problems.append(
+            f"the skeleton scale differs (character {main_scale[0]:.4g}, clip {source_scale[0]:.4g}); "
+            "export both files with the same units")
+    angle = main_armature.matrix_world.to_quaternion().rotation_difference(
+        source_armature.matrix_world.to_quaternion()).angle
+    if math.degrees(angle) > REST_ANGLE_TOLERANCE_DEG:
+        problems.append("the skeleton root is rotated differently (different up-axis or export settings)")
+
+    # The distance from a bone to its parent does not depend on the pose, so it shows a
+    # differently proportioned skeleton even when the clip is saved in another rest pose.
+    # Bones whose position is animated (hips, root motion) cannot be judged this way.
+    size = rig_size(main_armature)
+    proportions = []
+    rest = []
+    for bone in shared:
+        other = main_bones[bone.name]
+        if bone.parent and other.parent and bone.name not in hierarchy and bone.name not in sliding:
+            length = (bone.head_local - bone.parent.head_local).length
+            other_length = (other.head_local - other.parent.head_local).length
+            if abs(length - other_length) > REST_OFFSET_TOLERANCE * size:
+                proportions.append(bone.name)
+        turn = bone.matrix_local.to_quaternion().rotation_difference(other.matrix_local.to_quaternion()).angle
+        offset = (bone.matrix_local.to_translation() - other.matrix_local.to_translation()).length
+        if math.degrees(turn) > REST_ANGLE_TOLERANCE_DEG or offset > REST_OFFSET_TOLERANCE * size:
+            rest.append(bone.name)
+    if len(proportions) == 1:
+        # One bone held away from its rest position is normal (lowered hips in a sitting pose).
+        notes.append(f"'{proportions[0]}' stays at a different distance from its parent than on "
+                     "the character for the whole clip")
+    elif proportions:
+        shown = ", ".join(proportions[:5]) + (" ..." if len(proportions) > 5 else "")
+        problems.append(f"the skeleton proportions differ on {len(proportions)} bone(s) ({shown})")
+    return problems, notes, rest
+
+
+def _write_keys(fcurve, frames, values):
+    points = fcurve.keyframe_points
+    points.add(len(frames))
+    flat = [0.0] * (len(frames) * 2)
+    flat[0::2] = frames
+    flat[1::2] = values
+    points.foreach_set("co", flat)
+    for point in points:
+        point.interpolation = 'LINEAR'
+    fcurve.update()
+
+
+def _bones_parent_first(armature):
+    ordered = []
+
+    def visit(bone):
+        ordered.append(bone)
+        for child in bone.children:
+            visit(child)
+
+    for bone in armature.data.bones:
+        if bone.parent is None:
+            visit(bone)
+    return ordered
+
+
+def rebake_action(scene, source, armature, action, slot, ratio):
+    """Rebuild a clip on the character from the source skeleton's absolute bone transforms.
+
+    An animation-only FBX has no bind pose, so Blender takes the pose the file was
+    saved in as its rest pose. Copying such an Action onto the character would offset
+    every bone. Instead the posed bone matrices are sampled once per output frame and
+    converted to the character's own rest pose, which reproduces the same motion.
+    `ratio` is output FPS / source FPS, so this also resamples the clip.
+    """
+    first, last = (float(value) for value in action.frame_range)
+    count = max(1, math.ceil((last - first) * ratio - 1e-6)) + 1
+    bones = _bones_parent_first(armature)
+    rest = {bone.name: bone.matrix_local.copy() for bone in bones}
+    # Rest matrix relative to the parent's rest matrix.
+    local_rest = {bone.name: (rest[bone.parent.name].inverted() @ rest[bone.name]) if bone.parent
+                  else rest[bone.name] for bone in bones}
+    source_pose = source.pose.bones
+    tracks = {bone.name: ([], [], []) for bone in bones if bone.name in source_pose}
+    previous = {}
+    for index in range(count):
+        frame = first + index / ratio
+        whole = math.floor(frame + 1e-6)
+        fraction = frame - whole
+        scene.frame_set(whole, subframe=fraction if fraction > 1e-6 else 0.0)
+        posed = {}
+        for bone in bones:
+            name = bone.name
+            parent_matrix = posed[bone.parent.name] if bone.parent else None
+            if name not in tracks:
+                # Not in the clip: stays in its rest position relative to its parent.
+                posed[name] = parent_matrix @ local_rest[name] if bone.parent else rest[name]
+                continue
+            matrix = source_pose[name].matrix.copy()
+            posed[name] = matrix
+            if bone.parent:
+                basis = local_rest[name].inverted() @ parent_matrix.inverted() @ matrix
+            else:
+                basis = rest[name].inverted() @ matrix
+            location, rotation, scale = basis.decompose()
+            if name in previous and rotation.dot(previous[name]) < 0.0:
+                rotation.negate()
+            previous[name] = rotation
+            tracks[name][0].append(location)
+            tracks[name][1].append(rotation)
+            tracks[name][2].append(scale)
+
+    frames = [1.0 + index for index in range(count)]
+    rebuilt = bpy.data.actions.new(action.name)
+    rebuilt_slot = rebuilt.slots.new('OBJECT', "Slot")
+    channelbag = anim_utils.action_ensure_channelbag_for_slot(rebuilt, rebuilt_slot)
+    for name, values in tracks.items():
+        armature.pose.bones[name].rotation_mode = 'QUATERNION'
+        base = f'pose.bones["{bpy.utils.escape_identifier(name)}"].'
+        for prop, samples in zip(("location", "rotation_quaternion", "scale"), values):
+            for axis in range(len(samples[0])):
+                fcurve = channelbag.fcurves.new(base + prop, index=axis, group_name=name)
+                _write_keys(fcurve, frames, [sample[axis] for sample in samples])
+    # Animation on the armature object itself is carried over unchanged, resampled.
+    for fcurve in slot_fcurves(action, slot):
+        if _BONE_PATH.match(fcurve.data_path):
+            continue
+        copy = channelbag.fcurves.new(fcurve.data_path, index=fcurve.array_index)
+        _write_keys(copy, frames, [fcurve.evaluate(first + index / ratio) for index in range(count)])
+    scene.frame_set(1)
+    return rebuilt, rebuilt_slot
+
+
+def add_take_strip(track, action, slot, name, start_frame):
+    """One non-repeating strip that plays the whole Action once."""
+    first, last = (float(value) for value in action.frame_range)
+    length = max(1, math.ceil(last - first - 1e-6))
+    strip = track.strips.new(name, int(start_frame), action)
+    strip.name = name
+    strip.action_slot = slot
+    if strip.action_slot is None:
+        raise RuntimeError("the animation could not be bound to the character's armature")
+    strip.repeat = 1.0
+    strip.scale = 1.0
+    strip.use_reverse = False
+    strip.use_animated_time = False
+    strip.use_animated_influence = False
+    strip.use_sync_length = False
+    strip.action_frame_start = first
+    strip.action_frame_end = first + length
+    strip.frame_start = float(start_frame)
+    strip.frame_end = float(start_frame + length)
+    strip.blend_type = 'REPLACE'
+    strip.extrapolation = 'NOTHING'
+    strip.use_auto_blend = False
+    strip.blend_in = 0.0
+    strip.blend_out = 0.0
+    strip.influence = 1.0
+    strip.mute = False
+    return strip, length
+
+
+# -----------------------------------------------------------------------------
+# Merge and export
+# -----------------------------------------------------------------------------
+
+def import_base_character(job, report, before):
+    import_fbx(job.base_path, use_anim=False)
+    objects = new_data_since(before, ("objects",))
+    armature = choose_main_armature(objects)
+    if armature is None:
+        raise MergeAbort("Blender found no armature in the character FBX.")
+    meshes = skinned_meshes(objects, armature)
+    if not meshes:
+        raise MergeAbort("Blender found no mesh skinned to the character's armature.")
+    for obj in objects:
+        obj.animation_data_clear()
+        if re.search(r"\.\d{3}$", obj.name):
+            report.warn(f"'{obj.name[:-4]}' already exists in this .blend, so the character "
+                        f"object is exported as '{obj.name}'. Use a new, empty Blender file "
+                        "to keep the original node names.")
+    report.info(f"Imported character: armature '{armature.name}' ({len(armature.data.bones)} bones), "
+                f"{len(meshes)} skinned mesh(es), {len(objects)} object(s).")
+    return armature, meshes, objects
+
+
+def import_clip(context, clip, armature, settings, report, state):
+    """Import one animation FBX. Returns (action, slot, fps) or None when skipped."""
+    path = clip["path"]
+    scene = context.scene
+    before = snapshot_data()
+    keep = []
+    try:
+        try:
+            import_fbx(path, use_anim=True)
+        except RuntimeError as exc:
+            report.skip(path, str(exc))
+            return None
+
+        fps = scene.render.fps / scene.render.fps_base
+        objects = new_data_since(before, ("objects",))
+        source = choose_source_armature(objects, armature)
+        if source is None:
+            report.skip(path, "Blender found no skeleton in this file")
+            return None
+        animation = source.animation_data
+        action = animation.action if animation else None
+        slot = animation.action_slot if animation else None
+        if action is None or slot is None:
+            report.skip(path, "Blender found no animation on the skeleton in this file")
+            return None
+        fcurves = slot_fcurves(action, slot)
+        if not fcurves:
+            report.skip(path, "the animation has no channels")
+            return None
+
+        problems, notes, rest_differences = compare_rigs(armature, source, fcurves)
+        if problems and settings.strict_rig_check:
+            report.skip(path, "; ".join(problems))
+            return None
+        for note in notes:
+            report.warn(f"{os.path.basename(path)}: {note}.")
+        for problem in problems:
+            report.warn(f"{os.path.basename(path)}: {problem}. The motion may be wrong.")
+
+        if state["fps"] is None:
+            state["fps"] = (scene.render.fps, scene.render.fps_base, fps)
+            report.info(f"Output frame rate: {fps:g} FPS (from {os.path.basename(path)}).")
+        target = state["fps"][2]
+        resample = abs(fps - target) > FPS_TOLERANCE
+        if resample and settings.fps_policy == 'SKIP':
+            report.skip(path, f"frame rate is {fps:g} FPS but the output is {target:g} FPS")
+            return None
+        if not fcurves_have_motion(fcurves):
+            report.warn(f"{os.path.basename(path)}: nothing moves in this clip (a held pose).")
+        if rest_differences:
+            action, slot = rebake_action(scene, source, armature, action, slot, target / fps)
+            report.info(f"{os.path.basename(path)}: saved in a different rest pose "
+                        f"({len(rest_differences)} bone(s)); the motion was rebuilt on the "
+                        "character's rest pose.")
+        elif resample:
+            retime_fcurves(fcurves, target / fps)
+        if resample:
+            report.warn(f"{os.path.basename(path)}: resampled from {fps:g} to {target:g} FPS. "
+                        "Its length in seconds is kept.")
+
+        keep.append(action)
+        return action, slot, fps
+    finally:
+        # Remove the temporary skeleton and everything else this import created.
+        remove_data_since(before, keep=keep)
+        if state["fps"] is not None:
+            scene.render.fps = state["fps"][0]
+            scene.render.fps_base = state["fps"][1]
+
+
+def export_fbx(filepath, settings):
+    if not hasattr(bpy.ops.export_scene, "fbx"):
+        raise MergeAbort("Blender's FBX exporter is not available. Enable the FBX add-on "
+                         "in Preferences and try again.")
+    result = bpy.ops.export_scene.fbx(
+        filepath=filepath,
+        check_existing=False,
+        use_selection=False,
+        use_visible=False,
+        use_active_collection=False,
+        object_types={'ARMATURE', 'MESH', 'EMPTY'},
+        add_leaf_bones=settings.add_leaf_bones,
+        bake_anim=True,
+        bake_anim_use_all_bones=settings.key_all_bones,
+        bake_anim_use_nla_strips=True,
+        bake_anim_use_all_actions=False,
+        bake_anim_force_startend_keying=True,
+        bake_anim_step=1.0,
+        bake_anim_simplify_factor=0.0,
+        path_mode='AUTO',
+        embed_textures=False,
+        use_custom_props=False,
+    )
+    if "FINISHED" not in result:
+        raise MergeAbort("Blender's FBX exporter did not finish.")
+    if not os.path.isfile(filepath) or os.path.getsize(filepath) == 0:
+        raise MergeAbort("Blender's FBX exporter reported success but wrote no file.")
+
+
+def verify_output(filepath, expected, bone_count, skin_count, fps, report):
+    """Read the written FBX back and compare it with what was meant to be written."""
+    try:
+        info = read_fbx_info(filepath)
+    except FbxReadError as exc:
+        report.error(f"The written file cannot be read back: {exc}.")
+        return False
+    passed = True
+    written = [take.name for take in info.takes]
+    wanted = [item["name"] for item in expected]
+    report.verification = {
+        "takes": written,
+        "bones": len(info.bones),
+        "skins": info.skin_count,
+        "fps": info.fps,
+    }
+    if sorted(written) != sorted(wanted):
+        missing = sorted(set(wanted) - set(written))
+        extra = sorted(set(written) - set(wanted))
+        report.error(f"Take list mismatch. Missing: {missing or 'none'}; unexpected: {extra or 'none'}.")
+        passed = False
+    if len(written) != len(set(written)):
+        report.error("The file contains duplicate take names.")
+        passed = False
+    by_name = {take.name: take for take in info.takes}
+    for item in expected:
+        take = by_name.get(item["name"])
+        if take is None:
+            continue
+        if take.curve_count == 0:
+            report.error(f"Take '{take.name}' holds no animation curves.")
+            passed = False
+        if abs(take.duration - item["duration"]) > 0.5 / fps + 1e-6:
+            report.error(f"Take '{take.name}' is {format_seconds(take.duration)} long, "
+                         f"expected {format_seconds(item['duration'])}.")
+            passed = False
+    if len(info.bones) < bone_count:
+        report.error(f"The file holds {len(info.bones)} bones, expected {bone_count}.")
+        passed = False
+    if info.skin_count < skin_count:
+        report.error(f"The file holds {info.skin_count} skinned mesh(es), expected {skin_count}.")
+        passed = False
+    if passed:
+        report.ok(f"Verified the written file: {len(written)} take(s), {len(info.bones)} bones, "
+                  f"{info.skin_count} skinned mesh(es), {info.fps:g} FPS.")
+    return passed
+
+
+def run_merge(context, settings, report, overwrite=False):
+    """The whole job. Returns True when a verified FBX was written."""
+    job = preflight(settings, report, check_output=True, overwrite=overwrite)
+    if job is None:
+        return False
+    window = context.window
+    if window is None:
+        raise MergeAbort("No Blender window is available to run the merge in.")
+
+    remove_previous_result(context)
+    original_scene = window.scene
+    before = snapshot_data()
+    work_scene = bpy.data.scenes.new(WORK_SCENE_NAME)
+    temp_path = os.path.splitext(job.output_path)[0] + TEMP_SUFFIX
+    succeeded = False
+    wm = context.window_manager
+    wm.progress_begin(0, len(job.clips) + 2)
+    try:
+        window.scene = work_scene
+        armature, meshes, base_objects = import_base_character(job, report, before)
+
+        animation = armature.animation_data_create()
+        track = animation.nla_tracks.new()
+        track.name = NLA_TRACK_NAME
+
+        state = {"fps": None}
+        used_names = set()
+        cursor = 1
+        for index, clip in enumerate(job.clips):
+            wm.progress_update(index + 1)
+            path = clip["path"]
+            imported = import_clip(context, clip, armature, settings, report, state)
+            if imported is None:
+                continue
+            action, slot, source_fps = imported
+            wanted = take_name_from_path(path)
+            name = unique_take_name(wanted, used_names)
+            if name != wanted:
+                report.warn(f"{os.path.basename(path)}: the take is named '{name}' "
+                            f"(the name '{wanted}' is too long or already used).")
+            action.name = name
+            action.use_fake_user = False
+            try:
+                strip, length = add_take_strip(track, action, slot, name, cursor)
+            except Exception as exc:
+                used_names.discard(name.casefold())
+                bpy.data.actions.remove(action)
+                report.skip(path, str(exc))
+                continue
+            if strip.name != name:
+                # Blender changed the name; the exporter would write the changed one.
+                used_names.discard(name.casefold())
+                track.strips.remove(strip)
+                bpy.data.actions.remove(action)
+                report.skip(path, f"Blender cannot store the take name '{name}'")
+                continue
+            target_fps = state["fps"][2]
+            report.accepted.append({
+                "name": name, "source": path, "frames": length, "fps": target_fps,
+                "source_fps": source_fps, "duration": length / target_fps,
+                "start": cursor,
+            })
+            report.ok(f"Take '{name}': {length} frames, {format_seconds(length / target_fps)}.")
+            cursor += length + settings.nla_gap_frames + 1
+
+        if not report.accepted:
+            raise MergeAbort("No animation could be used, so no file was written. "
+                             "See the messages above for the reason each clip was skipped.")
+
+        animation.action = None
+        work_scene.render.fps = state["fps"][0]
+        work_scene.render.fps_base = state["fps"][1]
+        work_scene.frame_start = 1
+        work_scene.frame_end = max(2, cursor - settings.nla_gap_frames - 1)
+        work_scene.frame_set(1)
+
+        wm.progress_update(len(job.clips) + 1)
+        os.makedirs(os.path.dirname(job.output_path) or ".", exist_ok=True)
+        export_fbx(temp_path, settings)
+        if not verify_output(temp_path, report.accepted, len(armature.data.bones),
+                             len(meshes), state["fps"][2], report):
+            raise MergeAbort("The exported file failed verification and was discarded. "
+                             "The output path was left untouched.")
+        os.replace(temp_path, job.output_path)
+        report.output_path = job.output_path
+        report.ok(f"Saved: {job.output_path}")
+        succeeded = True
+
+        if settings.keep_result_scene:
+            for block in new_data_since(before):
+                block[OWNED_TAG] = True
+            work_scene.name = RESULT_SCENE_NAME
+            work_scene[OWNED_TAG] = True
+            work_scene.gcaio_source_scene = original_scene
+            context.view_layer.objects.active = armature
+            report.info(f"The merged character is in the scene '{work_scene.name}' for review. "
+                        "It is replaced on the next run.")
+        return True
+    finally:
+        wm.progress_end()
+        if os.path.isfile(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+        if not (succeeded and settings.keep_result_scene):
+            if original_scene and original_scene.name in bpy.data.scenes:
+                window.scene = original_scene
+            if work_scene.name in bpy.data.scenes:
+                bpy.data.scenes.remove(work_scene)
+            remove_data_since(before)
+
+
+def finish_report(report, succeeded):
+    accepted, skipped = len(report.accepted), len(report.skipped)
+    if succeeded:
+        report.status = "WARNING" if (skipped or report.warning_count) else "OK"
+        report.summary = f"Exported {accepted} take(s), skipped {skipped}."
+    else:
+        report.status = "FAILED"
+        report.summary = f"Nothing was exported ({skipped} clip(s) skipped)."
 
 
 # -----------------------------------------------------------------------------
 # Properties
 # -----------------------------------------------------------------------------
 
+def get_settings(context):
+    """Settings live on the scene the artist works in, also while reviewing the result."""
+    scene = context.scene
+    source = scene.gcaio_source_scene
+    return (source or scene).gcaio_settings
+
+
+def _suggest_output(self, _context):
+    base = clean_path(self.tpose_fbx)
+    if base and has_fbx_extension(base) and not self.output_fbx.strip():
+        self.output_fbx = os.path.splitext(base)[0] + "_All_Animations.fbx"
+
+
 class GC_AIO_AnimationItem(PropertyGroup):
     filepath: StringProperty(
         name="Animation FBX",
-        description="Animation-only FBX file exported from the same skeleton",
+        description="Animation FBX exported from the same skeleton as the character. "
+                    "The file name (without .fbx) becomes the take name",
         subtype='FILE_PATH',
-        default="",
     )
+
+
+class GC_AIO_ReportLine(PropertyGroup):
+    level: StringProperty()
+    text: StringProperty()
 
 
 class GC_AIO_Settings(PropertyGroup):
     tpose_fbx: StringProperty(
-        name="T-pose Skinned FBX",
-        description="Base character FBX containing the mesh, skin weights, and skeleton",
+        name="Character FBX",
+        description="The skinned T-pose character: mesh, skin weights and skeleton. "
+                    "This file is only read, never changed",
         subtype='FILE_PATH',
-        default="",
+        update=_suggest_output,
     )
-
     output_fbx: StringProperty(
         name="Output FBX",
-        description="Destination FBX containing the character and all animation takes",
+        description="Where to save the merged FBX (character plus all takes). "
+                    "It must not be one of the input files",
         subtype='FILE_PATH',
-        default="//Character_With_All_Animations.fbx",
     )
-
     animations: CollectionProperty(type=GC_AIO_AnimationItem)
-    active_animation_index: IntProperty(default=0)
+    active_animation_index: IntProperty(
+        name="Selected Animation",
+        description="Animation FBX files to merge. Each file becomes one take",
+    )
 
-    clear_scene_first: BoolProperty(
-        name="Clear Scene Before Import",
-        description="Delete scene objects before importing the base character. Existing datablocks/actions are not globally purged.",
+    strict_rig_check: BoolProperty(
+        name="Skip Incompatible Clips",
+        description="Skip a clip when its skeleton does not match the character (unknown bones, "
+                    "different parents, proportions or scale). Turn off to merge it anyway with "
+                    "a warning; the motion may then be wrong",
         default=True,
     )
-
-    delete_temp_rigs: BoolProperty(
-        name="Delete Imported Animation Rigs",
-        description="Delete temporary skeletons after their animation has been copied",
-        default=True,
+    fps_policy: EnumProperty(
+        name="Different Frame Rates",
+        description="What to do with a clip whose frame rate differs from the first accepted clip",
+        items=(
+            ('RESAMPLE', "Resample", "Keep the clip's length in seconds and resample it to the "
+                                     "output frame rate"),
+            ('SKIP', "Skip", "Leave the clip out and report it"),
+        ),
+        default='RESAMPLE',
     )
-
-    export_selected_only: BoolProperty(
-        name="Export Character Objects Only",
-        description="Export only the base character's mesh, armature, and related empties",
-        default=True,
-    )
-
-    add_leaf_bones: BoolProperty(
-        name="Add Leaf Bones",
-        description="Usually keep OFF for game-engine character rigs",
-        default=False,
-    )
-
-    skip_missing_bones: BoolProperty(
-        name="Skip Animations with Unmatched Bones",
-        description="Skip a source animation if it contains bones that do not exist on the base character",
-        default=True,
-    )
-
     key_all_bones: BoolProperty(
         name="Key All Bones",
-        description="Force a baked key on every bone for target-application compatibility",
+        description="Write keys for every bone in every take, including bones that do not move. "
+                    "Recommended for 3ds Max and game engines",
         default=True,
     )
-
-    force_start_end_keying: BoolProperty(
-        name="Force Start/End Keying",
-        description="Add keys at the start and end of each exported animation take",
+    add_leaf_bones: BoolProperty(
+        name="Add Leaf Bones",
+        description="Add an extra end bone to every bone chain. Leave off for game characters",
+        default=False,
+    )
+    keep_result_scene: BoolProperty(
+        name="Keep Result for Review",
+        description="Keep the merged character in a separate scene so you can play the takes in "
+                    "Blender. That scene is replaced on the next run. Your own scene is never changed",
         default=True,
     )
-
-    keep_actions_saved: BoolProperty(
-        name="Keep Actions Saved",
-        description="Keep the transferred Actions in the Blender file with fake users",
-        default=True,
-    )
-
     nla_gap_frames: IntProperty(
-        name="Gap Between Preview Clips",
-        description="Empty frames between clips on the sequential NLA preview track. This does not loop or repeat clips.",
-        default=8,
-        min=0,
-        max=250,
+        name="Preview Gap",
+        description="Empty frames between clips on the review timeline. This does not change "
+                    "the exported takes",
+        default=8, min=0, max=250,
     )
 
-    bake_step: FloatProperty(
-        name="Bake Sampling Step",
-        description="Bake one sample every this many frames. Use 1.0 for frame-by-frame sampling.",
-        default=1.0,
-        min=0.01,
-        max=100.0,
-        precision=2,
-    )
+    report_lines: CollectionProperty(type=GC_AIO_ReportLine)
+    report_title: StringProperty()
+    report_summary: StringProperty()
+    report_status: StringProperty()
+    report_output: StringProperty()
 
 
 # -----------------------------------------------------------------------------
-# Paths and file list
+# Operators: animation list
 # -----------------------------------------------------------------------------
 
-def clean_path(path):
-    """Resolve Blender-relative paths and normalize the result."""
-    if not path:
-        return ""
-    value = str(path).strip().strip('"').strip("'")
-    return os.path.normpath(bpy.path.abspath(value))
-
-
-def path_key(path):
-    value = clean_path(path)
-    return os.path.normcase(os.path.abspath(value)) if value else ""
-
-
-def is_fbx_file(path):
-    return bool(path) and path.lower().endswith(".fbx") and os.path.isfile(clean_path(path))
-
-
-def unique_add_animation(settings, filepath):
+def add_animation_path(settings, filepath):
+    """Add a file to the list unless the same file is already listed."""
     full = clean_path(filepath)
-    if not full or not full.lower().endswith(".fbx"):
+    if not full or not has_fbx_extension(full):
         return False
     key = path_key(full)
-    existing = {path_key(item.filepath) for item in settings.animations if item.filepath}
-    if key in existing:
+    if any(path_key(item.filepath) == key for item in settings.animations if item.filepath.strip()):
         return False
     item = settings.animations.add()
     item.filepath = full
@@ -202,374 +1392,85 @@ def unique_add_animation(settings, filepath):
     return True
 
 
-def clip_name_from_path(filepath):
-    """Use the source filename stem as the animation take name."""
-    name = os.path.splitext(os.path.basename(clean_path(filepath)))[0].strip()
-    return name or "Animation"
-
-
-def make_unique_name(name, used_names):
-    """Preserve the filename unless another input has the same basename."""
-    if name not in used_names:
-        used_names.add(name)
-        return name
-    index = 2
-    while f"{name}_{index:02d}" in used_names:
-        index += 1
-    unique = f"{name}_{index:02d}"
-    used_names.add(unique)
-    return unique
-
-
-# -----------------------------------------------------------------------------
-# Scene and FBX import helpers
-# -----------------------------------------------------------------------------
-
-def clear_scene_objects():
-    """Delete scene objects without globally purging user datablocks."""
-    active = bpy.context.object
-    if active and active.mode != 'OBJECT':
-        try:
-            bpy.ops.object.mode_set(mode='OBJECT')
-        except Exception:
-            pass
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete(use_global=False)
-
-
-def import_fbx(filepath, import_animation):
-    filepath = clean_path(filepath)
-    if not hasattr(bpy.ops, "import_scene") or not hasattr(bpy.ops.import_scene, "fbx"):
-        raise RuntimeError(
-            "Blender's FBX importer is not available. Enable/install the FBX import/export extension, then try again."
-        )
-
-    before_objects = set(bpy.data.objects)
-    before_actions = set(bpy.data.actions)
-
-    result = bpy.ops.import_scene.fbx(
-        filepath=filepath,
-        use_anim=bool(import_animation),
-    )
-    if 'CANCELLED' in result:
-        raise RuntimeError(f"Blender could not import FBX: {filepath}")
-
-    bpy.context.view_layer.update()
-    imported_objects = [obj for obj in bpy.data.objects if obj not in before_objects]
-    imported_actions = [action for action in bpy.data.actions if action not in before_actions]
-    return imported_objects, imported_actions
-
-
-def find_armatures(objects):
-    return [obj for obj in objects if obj.type == 'ARMATURE']
-
-
-def find_meshes(objects):
-    return [obj for obj in objects if obj.type == 'MESH']
-
-
-def choose_main_armature(imported_objects):
-    """Prefer an armature that actually drives one or more imported meshes."""
-    armatures = find_armatures(imported_objects)
-    if not armatures:
-        return None
-
-    meshes = find_meshes(imported_objects)
-    scored = []
-    for armature in armatures:
-        score = 0
-        for mesh in meshes:
-            if mesh.parent == armature:
-                score += 2
-            for modifier in mesh.modifiers:
-                if modifier.type == 'ARMATURE' and modifier.object == armature:
-                    score += 5
-        score += len(armature.data.bones) / 10000.0
-        scored.append((score, armature))
-    scored.sort(key=lambda pair: pair[0], reverse=True)
-    return scored[0][1]
-
-
-def choose_animation_armature(imported_objects, main_armature):
-    """Choose the imported armature with the best bone-name overlap."""
-    armatures = find_armatures(imported_objects)
-    if not armatures:
-        return None
-
-    main_names = {bone.name for bone in main_armature.data.bones}
-    scored = []
-    for armature in armatures:
-        names = {bone.name for bone in armature.data.bones}
-        missing = len(names - main_names)
-        common = len(names & main_names)
-        has_action = bool(armature.animation_data and armature.animation_data.action)
-        exact_subset = missing == 0
-        score = (int(exact_subset), common, int(has_action), -missing, len(names))
-        scored.append((score, armature))
-    scored.sort(key=lambda pair: pair[0], reverse=True)
-    return scored[0][1]
-
-
-def clear_armature_animation(armature):
-    if not armature or not armature.animation_data:
-        return
-    anim_data = armature.animation_data
-    anim_data.action = None
-    for track in list(anim_data.nla_tracks):
-        anim_data.nla_tracks.remove(track)
-
-
-def action_from_armature(armature):
-    if armature and armature.animation_data:
-        return armature.animation_data.action
-    return None
-
-
-def action_slot_for_id(action, id_data, preferred_slot=None):
-    """Find an Action Slot compatible with the destination ID (Blender 4.4+)."""
-    slots = getattr(action, "slots", None)
-    if slots is None:
-        return None  # Legacy Action API (Blender <= 4.3).
-    if len(slots) == 0:
-        return None
-
-    id_type = getattr(id_data, "id_type", "OBJECT")
-    preferred_name = getattr(preferred_slot, "name", None)
-
-    if preferred_name:
-        for slot in slots:
-            if getattr(slot, "name", None) == preferred_name:
-                target_type = getattr(slot, "target_id_type", id_type)
-                if target_type in {id_type, 'UNSPECIFIED'}:
-                    return slot
-
-    for slot in slots:
-        target_type = getattr(slot, "target_id_type", id_type)
-        if target_type in {id_type, 'UNSPECIFIED'}:
-            return slot
-    return None
-
-
-def bone_compatibility_report(main_armature, source_armature):
-    main_bones = {bone.name: bone for bone in main_armature.data.bones}
-    source_bones = {bone.name: bone for bone in source_armature.data.bones}
-    missing = sorted(set(source_bones) - set(main_bones))
-    common = set(source_bones) & set(main_bones)
-
-    hierarchy_mismatches = []
-    rest_pose_mismatches = []
-    for name in sorted(common):
-        src_bone = source_bones[name]
-        dst_bone = main_bones[name]
-        src_parent = src_bone.parent.name if src_bone.parent else None
-        dst_parent = dst_bone.parent.name if dst_bone.parent else None
-        if src_parent != dst_parent:
-            hierarchy_mismatches.append((name, src_parent, dst_parent))
-
-        try:
-            max_delta = max(
-                abs(src_bone.matrix_local[row][col] - dst_bone.matrix_local[row][col])
-                for row in range(4)
-                for col in range(4)
-            )
-            if max_delta > 0.05:
-                rest_pose_mismatches.append((name, max_delta))
-        except Exception:
-            pass
-
-    return {
-        "main_count": len(main_bones),
-        "source_count": len(source_bones),
-        "common_count": len(common),
-        "missing": missing,
-        "hierarchy_mismatches": hierarchy_mismatches,
-        "rest_pose_mismatches": rest_pose_mismatches,
-    }
-
-
-def remove_action_safely(action):
-    if not action:
-        return
-    try:
-        action.use_fake_user = False
-        bpy.data.actions.remove(action, do_unlink=True)
-    except Exception as exc:
-        log(f"Could not remove temporary Action '{getattr(action, 'name', '<unknown>')}': {exc}")
-
-
-def remove_imported_actions(imported_actions, keep_action=None):
-    """Remove only actions created by this one temporary FBX import."""
-    for action in list(imported_actions or []):
-        if action == keep_action:
-            continue
-        if action.name in bpy.data.actions:
-            remove_action_safely(action)
-
-
-def delete_objects(objects):
-    objects = [obj for obj in (objects or []) if obj and obj.name in bpy.data.objects]
-    if not objects:
-        return
-    bpy.ops.object.select_all(action='DESELECT')
-    for obj in objects:
-        obj.select_set(True)
-    bpy.ops.object.delete(use_global=False)
-
-
-def assign_action_slot(anim_data, action, id_data, preferred_slot=None):
-    """Assign Action and explicitly bind its slot where the API supports slots."""
-    anim_data.action = action
-    if hasattr(anim_data, "action_slot"):
-        slot = action_slot_for_id(action, id_data, preferred_slot)
-        if slot is None:
-            raise RuntimeError(
-                f"Action '{action.name}' has no slot compatible with the destination armature object."
-            )
-        anim_data.action_slot = slot
-        return slot
-    return None
-
-
-def copy_action_for_main_rig(source_action, source_armature, main_armature, clip_name, keep_saved):
-    if not main_armature.animation_data:
-        main_armature.animation_data_create()
-
-    source_slot = None
-    if source_armature.animation_data:
-        source_slot = getattr(source_armature.animation_data, "action_slot", None)
-
-    new_action = source_action.copy()
-    new_action.name = clip_name
-    new_action["gcaio_take_name"] = clip_name
-
-    # Blender 4.4+ needs a suitable Action Slot assigned explicitly in cases
-    # where automatic slot selection cannot determine the intended destination.
-    assign_action_slot(
-        main_armature.animation_data,
-        new_action,
-        main_armature,
-        preferred_slot=source_slot,
-    )
-
-    if keep_saved:
-        new_action.use_fake_user = True
-    return new_action
-
-
-def create_sequential_nla_strip(main_armature, action, clip_name, start_frame):
-    """Create one non-repeating NLA strip and preserve its source clip range."""
-    anim_data = main_armature.animation_data_create()
-
-    if not anim_data.nla_tracks:
-        track = anim_data.nla_tracks.new()
-        track.name = NLA_TRACK_NAME
-    else:
-        track = anim_data.nla_tracks[0]
-        track.name = NLA_TRACK_NAME
-
-    # A single sequential track makes previewing the merged clips easier.
-    # The FBX exporter still writes each non-muted strip as its own AnimStack.
-    frame_start_action, frame_end_action = action.frame_range
-    frame_start_action = float(frame_start_action)
-    frame_end_action = float(frame_end_action)
-    duration = max(1.0, frame_end_action - frame_start_action)
-
-    strip = track.strips.new(clip_name, int(round(start_frame)), action)
-    strip.name = clip_name
-    strip.action_frame_start = frame_start_action
-    strip.action_frame_end = frame_end_action
-    strip.frame_start = float(start_frame)
-    try:
-        strip.frame_end = float(start_frame) + duration
-    except Exception:
-        # frame_end_ui is available in current Blender releases and is a
-        # suitable fallback if the raw frame_end setter is restricted.
-        if hasattr(strip, "frame_end_ui"):
-            strip.frame_end_ui = float(start_frame) + duration
-
-    strip.repeat = 1.0
-    strip.scale = 1.0
-    strip.blend_type = 'REPLACE'
-    strip.extrapolation = 'NOTHING'
-    strip.influence = 1.0
-    strip.blend_in = 0.0
-    strip.blend_out = 0.0
-    strip.mute = False
-    if hasattr(strip, "use_animated_time"):
-        strip.use_animated_time = False
-    if hasattr(strip, "use_animated_time_cyclic"):
-        strip.use_animated_time_cyclic = False
-
-    # Explicitly bind the strip to the compatible slot (Blender 4.4+).
-    if hasattr(strip, "action_slot"):
-        slot = action_slot_for_id(action, main_armature)
-        if slot is None:
-            raise RuntimeError(f"Could not find an Action Slot for NLA strip '{clip_name}'.")
-        strip.action_slot = slot
-
-    track.mute = False
-    track.is_solo = False
-
-    # The active Action must be empty; FBX export will use the NLA strips only.
-    anim_data.action = None
-    return strip
-
-
-def select_objects(objects):
-    bpy.ops.object.select_all(action='DESELECT')
-    valid = [obj for obj in (objects or []) if obj and obj.name in bpy.data.objects]
-    for obj in valid:
-        obj.select_set(True)
-    return valid
-
-
-# -----------------------------------------------------------------------------
-# Operators: add / remove source files
-# -----------------------------------------------------------------------------
-
-class GC_AIO_OT_add_animation(Operator):
+class GC_AIO_OT_add_animations(Operator):
     bl_idname = "gcaio.add_animation"
-    bl_label = "Add Animation FBX(s)"
-    bl_description = "Open a file browser and add one or more animation FBX files"
+    bl_label = "Add Animation FBX Files"
+    bl_description = ("Browse for animation FBX files. Select as many as you like "
+                      "(Shift- or Ctrl-click) and confirm")
+    bl_options = {'REGISTER', 'INTERNAL'}
 
-    filepath: StringProperty(subtype='FILE_PATH')
-    directory: StringProperty(subtype='DIR_PATH')
-    files: CollectionProperty(type=OperatorFileListElement)
-    filter_glob: StringProperty(default="*.fbx;*.FBX", options={'HIDDEN'})
+    directory: StringProperty(subtype='DIR_PATH', options={'HIDDEN', 'SKIP_SAVE'})
+    files: CollectionProperty(type=OperatorFileListElement, options={'HIDDEN', 'SKIP_SAVE'})
+    filepath: StringProperty(subtype='FILE_PATH', options={'HIDDEN', 'SKIP_SAVE'})
+    filter_glob: StringProperty(default="*.fbx", options={'HIDDEN'})
 
     def execute(self, context):
-        settings = context.scene.gcaio_settings
-        added = 0
-        if self.files:
-            folder = clean_path(self.directory)
-            for file_item in self.files:
-                if file_item.name.lower().endswith(".fbx"):
-                    if unique_add_animation(settings, os.path.join(folder, file_item.name)):
-                        added += 1
-        elif self.filepath and self.filepath.lower().endswith(".fbx"):
-            if unique_add_animation(settings, self.filepath):
-                added += 1
-
-        if added:
-            self.report({'INFO'}, f"Added {added} animation FBX file(s).")
+        settings = get_settings(context)
+        names = [entry.name for entry in self.files if entry.name]
+        paths = [os.path.join(self.directory, name) for name in names]
+        if not paths and self.filepath:
+            paths = [self.filepath]
+        paths = [path for path in paths if has_fbx_extension(path)]
+        added = sum(add_animation_path(settings, path) for path in paths)
+        already = len(paths) - added
+        if not paths:
+            self.report({'WARNING'}, "No .fbx file was selected.")
+        elif already:
+            self.report({'INFO'}, f"Added {added} file(s); {already} already in the list.")
         else:
-            self.report({'WARNING'}, "No new FBX files were added.")
+            self.report({'INFO'}, f"Added {added} file(s).")
         return {'FINISHED'}
 
-    def invoke(self, context, event):
+    def invoke(self, context, _event):
         context.window_manager.fileselect_add(self)
         return {'RUNNING_MODAL'}
 
 
-class GC_AIO_OT_add_empty_slot(Operator):
-    bl_idname = "gcaio.add_empty_slot"
-    bl_label = "Add Empty Slot"
-    bl_description = "Add an empty animation slot that can be filled manually"
+class GC_AIO_OT_add_folder(Operator):
+    bl_idname = "gcaio.add_folder"
+    bl_label = "Add Every FBX in This Folder"
+    bl_description = ("Choose a folder and add every .fbx file in it (not its sub-folders). "
+                      "The character FBX is left out")
+    bl_options = {'REGISTER', 'INTERNAL'}
+
+    directory: StringProperty(subtype='DIR_PATH', options={'HIDDEN', 'SKIP_SAVE'})
+    filter_folder: BoolProperty(default=True, options={'HIDDEN'})
+    filter_glob: StringProperty(default="*.fbx", options={'HIDDEN'})
 
     def execute(self, context):
-        settings = context.scene.gcaio_settings
-        item = settings.animations.add()
-        item.filepath = ""
+        settings = get_settings(context)
+        folder = clean_path(self.directory)
+        if not os.path.isdir(folder):
+            self.report({'ERROR'}, "Choose a folder.")
+            return {'CANCELLED'}
+        base_key = path_key(settings.tpose_fbx)
+        added = found = 0
+        for name in sorted(os.listdir(folder), key=str.casefold):
+            full = os.path.join(folder, name)
+            if not has_fbx_extension(name) or not os.path.isfile(full) or path_key(full) == base_key:
+                continue
+            found += 1
+            added += add_animation_path(settings, full)
+        if not found:
+            self.report({'WARNING'}, "No .fbx files were found in that folder.")
+        else:
+            self.report({'INFO'}, f"Added {added} file(s); {found - added} already in the list.")
+        return {'FINISHED'}
+
+    def invoke(self, context, _event):
+        context.window_manager.fileselect_add(self)
+        return {'RUNNING_MODAL'}
+
+
+class GC_AIO_OT_add_manual_row(Operator):
+    bl_idname = "gcaio.add_empty_slot"
+    bl_label = "Add Empty Row (Type a Path)"
+    bl_description = "Add an empty row, then type or paste a file path into the field below the list"
+    bl_options = {'REGISTER', 'INTERNAL'}
+
+    def execute(self, context):
+        settings = get_settings(context)
+        settings.animations.add()
         settings.active_animation_index = len(settings.animations) - 1
         return {'FINISHED'}
 
@@ -577,403 +1478,167 @@ class GC_AIO_OT_add_empty_slot(Operator):
 class GC_AIO_OT_remove_animation(Operator):
     bl_idname = "gcaio.remove_animation"
     bl_label = "Remove Selected Animation"
-    bl_description = "Remove the selected animation FBX from the list"
+    bl_description = "Remove the selected row from the list. The file itself is not deleted"
+    bl_options = {'REGISTER', 'INTERNAL'}
+
+    @classmethod
+    def poll(cls, context):
+        settings = get_settings(context)
+        return 0 <= settings.active_animation_index < len(settings.animations)
 
     def execute(self, context):
-        settings = context.scene.gcaio_settings
+        settings = get_settings(context)
         index = settings.active_animation_index
-        if 0 <= index < len(settings.animations):
-            settings.animations.remove(index)
-            settings.active_animation_index = min(index, len(settings.animations) - 1)
+        settings.animations.remove(index)
+        settings.active_animation_index = max(0, min(index, len(settings.animations) - 1))
+        return {'FINISHED'}
+
+
+class GC_AIO_OT_remove_missing(Operator):
+    bl_idname = "gcaio.remove_missing"
+    bl_label = "Remove Missing and Empty Rows"
+    bl_description = "Remove rows whose file no longer exists and rows without a path"
+    bl_options = {'REGISTER', 'INTERNAL'}
+
+    def execute(self, context):
+        settings = get_settings(context)
+        removed = 0
+        for index in reversed(range(len(settings.animations))):
+            path = clean_path(settings.animations[index].filepath)
+            if not path or not os.path.isfile(path):
+                settings.animations.remove(index)
+                removed += 1
+        settings.active_animation_index = max(
+            0, min(settings.active_animation_index, len(settings.animations) - 1))
+        self.report({'INFO'}, f"Removed {removed} row(s).")
         return {'FINISHED'}
 
 
 class GC_AIO_OT_clear_animations(Operator):
     bl_idname = "gcaio.clear_animations"
     bl_label = "Clear Animation List"
-    bl_description = "Remove all animation FBX entries from the list"
+    bl_description = "Remove every row from the list. The files themselves are not deleted"
+    bl_options = {'REGISTER', 'INTERNAL'}
+
+    @classmethod
+    def poll(cls, context):
+        return len(get_settings(context).animations) > 0
 
     def execute(self, context):
-        settings = context.scene.gcaio_settings
+        settings = get_settings(context)
         settings.animations.clear()
         settings.active_animation_index = 0
         return {'FINISHED'}
 
 
-class GC_AIO_OT_add_folder(Operator):
-    bl_idname = "gcaio.add_folder"
-    bl_label = "Add All FBX From Folder"
-    bl_description = "Add every FBX file in a selected folder, excluding the selected T-pose FBX"
+# -----------------------------------------------------------------------------
+# Operators: validate, merge, report
+# -----------------------------------------------------------------------------
 
-    directory: StringProperty(subtype='DIR_PATH')
+class GC_AIO_OT_validate(Operator):
+    bl_idname = "gcaio.validate"
+    bl_label = "Check Files"
+    bl_description = ("Check the character, the animation files and the output path without "
+                      "importing or exporting anything")
+    bl_options = {'REGISTER'}
 
     def execute(self, context):
-        settings = context.scene.gcaio_settings
-        folder = clean_path(self.directory)
-        if not os.path.isdir(folder):
-            self.report({'ERROR'}, "Please choose a valid folder.")
-            return {'CANCELLED'}
-
-        base_key = path_key(settings.tpose_fbx) if settings.tpose_fbx else ""
-        added = 0
-        for filename in sorted(os.listdir(folder), key=lambda value: value.casefold()):
-            if not filename.lower().endswith(".fbx"):
-                continue
-            full_path = os.path.join(folder, filename)
-            if base_key and path_key(full_path) == base_key:
-                continue
-            if unique_add_animation(settings, full_path):
-                added += 1
-
-        self.report({'INFO'}, f"Added {added} animation FBX file(s).")
+        settings = get_settings(context)
+        report = Report("File check")
+        job = preflight(settings, report, check_output=True, overwrite=True)
+        usable = len(job.clips) if job else 0
+        if job is None:
+            report.status = "FAILED"
+            report.summary = "Problems were found. Nothing can be exported yet."
+        else:
+            for clip in job.clips:
+                take = clip["info"].keyed_takes[0]
+                report.info(f"{os.path.basename(clip['path'])}: {format_seconds(take.duration)} "
+                            f"at {clip['info'].fps:g} FPS, take '{take_name_from_path(clip['path'])}'.")
+            if os.path.exists(job.output_path):
+                report.warn("The output file already exists. You will be asked before it is replaced.")
+            report.status = "WARNING" if report.warning_count else "OK"
+            report.summary = (f"{usable} animation file(s) ready, {len(report.skipped)} would be skipped. "
+                              "Rig compatibility is checked during the merge.")
+        store_report(settings, report)
+        level = {'OK': 'INFO', 'WARNING': 'WARNING', 'FAILED': 'ERROR'}[report.status]
+        self.report({level}, report.summary)
         return {'FINISHED'}
 
-    def invoke(self, context, event):
-        context.window_manager.fileselect_add(self)
-        return {'RUNNING_MODAL'}
-
-
-# -----------------------------------------------------------------------------
-# Main merge/export operator
-# -----------------------------------------------------------------------------
 
 class GC_AIO_OT_merge_export(Operator):
     bl_idname = "gcaio.merge_export"
     bl_label = "Merge and Export FBX"
-    bl_description = "Combine the skinned character with the selected animation FBXs and export named animation takes"
+    bl_description = ("Merge the character with the listed animation files and save one FBX with "
+                      "one named take per file. Your current scene is not changed")
+    bl_options = {'REGISTER'}
+
+    overwrite: BoolProperty(
+        name="Overwrite",
+        description="Replace the output file if it already exists",
+        default=False,
+        options={'SKIP_SAVE'},
+    )
+
+    def invoke(self, context, event):
+        output = clean_path(get_settings(context).output_fbx)
+        if output and os.path.isfile(output) and not self.overwrite:
+            self.overwrite = True
+            return context.window_manager.invoke_confirm(
+                self, event,
+                title="Replace the existing file?",
+                message=f"{os.path.basename(output)} already exists and will be replaced.",
+                confirm_text="Replace",
+                icon='WARNING',
+            )
+        return self.execute(context)
 
     def execute(self, context):
-        settings = context.scene.gcaio_settings
-        MERGER_LOG.clear()
-
+        settings = get_settings(context)
+        report = Report("Merge and export")
+        succeeded = False
         try:
-            tpose_path = clean_path(settings.tpose_fbx)
-            output_path = clean_path(settings.output_fbx)
-            anim_paths = [clean_path(item.filepath) for item in settings.animations if item.filepath.strip()]
-
-            if not tpose_path or not os.path.isfile(tpose_path):
-                self.report({'ERROR'}, "Choose a valid skinned T-pose FBX first.")
-                return {'CANCELLED'}
-            if not output_path or not output_path.lower().endswith(".fbx"):
-                self.report({'ERROR'}, "Choose an output path ending in .fbx.")
-                return {'CANCELLED'}
-            if not anim_paths:
-                self.report({'ERROR'}, "Add at least one animation-only FBX.")
-                return {'CANCELLED'}
-
-            # De-duplicate manually entered paths as well as UI-added paths.
-            deduplicated = []
-            seen_paths = set()
-            for path in anim_paths:
-                key = path_key(path)
-                if key and key not in seen_paths:
-                    seen_paths.add(key)
-                    deduplicated.append(path)
-            anim_paths = deduplicated
-
-            if path_key(output_path) == path_key(tpose_path) or path_key(output_path) in seen_paths:
-                self.report({'ERROR'}, "The output FBX must not overwrite the T-pose or an input animation FBX.")
-                return {'CANCELLED'}
-
-            missing_files = [path for path in anim_paths if not os.path.isfile(path)]
-            if missing_files:
-                self.report({'ERROR'}, f"Animation file does not exist: {missing_files[0]}")
-                log(f"Missing animation file: {missing_files[0]}")
-                return {'CANCELLED'}
-
-            output_dir = os.path.dirname(output_path)
-            if output_dir:
-                os.makedirs(output_dir, exist_ok=True)
-
-            if settings.clear_scene_first:
-                log("Clearing scene objects before import.")
-                clear_scene_objects()
-
-            log(f"Importing base character (animation import disabled): {tpose_path}")
-            main_objects, tpose_actions = import_fbx(tpose_path, import_animation=False)
-            main_armature = choose_main_armature(main_objects)
-            if not main_armature:
-                remove_imported_actions(tpose_actions)
-                self.report({'ERROR'}, "No armature was found in the T-pose FBX.")
-                return {'CANCELLED'}
-
-            main_armature.name = "GCAIO_Main_Armature"
-            main_armature.data.name = "GCAIO_Main_Armature_Data"
-            clear_armature_animation(main_armature)
-            remove_imported_actions(tpose_actions)
-            log(
-                f"Base rig: {main_armature.name} with {len(main_armature.data.bones)} bones; "
-                f"{len(find_meshes(main_objects))} mesh object(s) imported."
-            )
-
-            # One sequential NLA track: each strip is a separate FBX AnimStack.
-            main_armature.animation_data_create()
-            nla_track = main_armature.animation_data.nla_tracks.new()
-            nla_track.name = NLA_TRACK_NAME
-
-            used_clip_names = set()
-            imported_count = 0
-            skipped_count = 0
-            cursor_frame = 1.0
-            all_created_actions = []
-            target_fps = None
-
-            for animation_path in anim_paths:
-                base_clip_name = clip_name_from_path(animation_path)
-                clip_name = make_unique_name(base_clip_name, used_clip_names)
-                log(f"Importing animation FBX: {os.path.basename(animation_path)}")
-
-                imported_anim_objects = []
-                imported_anim_actions = []
-                source_armature = None
-                source_action = None
-                copied_action = None
-                created_strip = None
-
-                try:
-                    imported_anim_objects, imported_anim_actions = import_fbx(
-                        animation_path,
-                        import_animation=True,
-                    )
-
-                    # Keep all clips on one scene frame rate. Blender's FBX importer
-                    # may update the scene FPS from each source file; mixing rates
-                    # without resampling would change playback speed.
-                    imported_rate = context.scene.render.fps / context.scene.render.fps_base
-                    if target_fps is None:
-                        target_fps = (context.scene.render.fps, context.scene.render.fps_base, imported_rate)
-                        log(f"Using {imported_rate:g} FPS from the first animation as the target rate.")
-                    elif abs(imported_rate - target_fps[2]) > 0.05:
-                        log(
-                            f"SKIPPED '{clip_name}': source FPS {imported_rate:g} does not match "
-                            f"the first animation ({target_fps[2]:g} FPS). Export all source clips at the same FPS."
-                        )
-                        skipped_count += 1
-                        continue
-
-                    source_armature = choose_animation_armature(imported_anim_objects, main_armature)
-                    if not source_armature:
-                        log(f"SKIPPED '{clip_name}': no armature found in the animation FBX.")
-                        skipped_count += 1
-                        continue
-
-                    source_action = action_from_armature(source_armature)
-                    if not source_action:
-                        log(f"SKIPPED '{clip_name}': the imported armature has no active animation Action.")
-                        skipped_count += 1
-                        continue
-
-                    compatibility = bone_compatibility_report(main_armature, source_armature)
-                    log(
-                        f"Bone check '{clip_name}': base={compatibility['main_count']}, "
-                        f"source={compatibility['source_count']}, "
-                        f"common={compatibility['common_count']}, "
-                        f"source bones missing on base={len(compatibility['missing'])}."
-                    )
-
-                    if compatibility['missing']:
-                        log(f"Missing source bone names: {compatibility['missing'][:20]}")
-                        if settings.skip_missing_bones:
-                            log(f"SKIPPED '{clip_name}' because source bone names do not exist on the base rig.")
-                            skipped_count += 1
-                            continue
-
-                    if compatibility['hierarchy_mismatches']:
-                        log(
-                            f"WARNING '{clip_name}': {len(compatibility['hierarchy_mismatches'])} shared bone(s) "
-                            "have different parent names. Results may be incorrect."
-                        )
-                    if compatibility['rest_pose_mismatches']:
-                        log(
-                            f"WARNING '{clip_name}': rest-pose matrices differ on "
-                            f"{len(compatibility['rest_pose_mismatches'])} shared bone(s). Results may be incorrect."
-                        )
-
-                    source_slot = None
-                    if source_armature.animation_data:
-                        source_slot = getattr(source_armature.animation_data, "action_slot", None)
-
-                    copied_action = source_action.copy()
-                    copied_action.name = clip_name
-                    copied_action["gcaio_take_name"] = clip_name
-                    copied_action["gcaio_source_fbx"] = os.path.basename(animation_path)
-
-                    # Explicit Action Slot transfer is essential for Blender 4.4+.
-                    if hasattr(main_armature.animation_data, "action_slot"):
-                        target_slot = action_slot_for_id(copied_action, main_armature, source_slot)
-                        if target_slot is None:
-                            raise RuntimeError(
-                                f"The copied Action '{clip_name}' has no slot compatible with the base armature object."
-                            )
-                        main_armature.animation_data.action = copied_action
-                        main_armature.animation_data.action_slot = target_slot
-                    else:
-                        main_armature.animation_data.action = copied_action
-
-                    if settings.keep_actions_saved:
-                        copied_action.use_fake_user = True
-                    all_created_actions.append(copied_action)
-
-                    # Place the action on the one sequential NLA track.
-                    created_strip = nla_track.strips.new(clip_name, int(round(cursor_frame)), copied_action)
-                    strip = created_strip
-                    strip.name = clip_name
-                    frame_start_action, frame_end_action = copied_action.frame_range
-                    frame_start_action = float(frame_start_action)
-                    frame_end_action = float(frame_end_action)
-                    duration = max(1.0, frame_end_action - frame_start_action)
-                    strip.action_frame_start = frame_start_action
-                    strip.action_frame_end = frame_end_action
-                    strip.frame_start = cursor_frame
-                    try:
-                        strip.frame_end = cursor_frame + duration
-                    except Exception:
-                        if hasattr(strip, "frame_end_ui"):
-                            strip.frame_end_ui = cursor_frame + duration
-                    strip.repeat = 1.0
-                    strip.scale = 1.0
-                    strip.blend_type = 'REPLACE'
-                    strip.extrapolation = 'NOTHING'
-                    strip.influence = 1.0
-                    strip.blend_in = 0.0
-                    strip.blend_out = 0.0
-                    strip.mute = False
-                    if hasattr(strip, "use_animated_time"):
-                        strip.use_animated_time = False
-                    if hasattr(strip, "use_animated_time_cyclic"):
-                        strip.use_animated_time_cyclic = False
-
-                    if hasattr(strip, "action_slot"):
-                        target_slot = action_slot_for_id(copied_action, main_armature, source_slot)
-                        if target_slot is None:
-                            raise RuntimeError(f"Could not assign Action Slot to NLA strip '{clip_name}'.")
-                        strip.action_slot = target_slot
-
-                    cursor_frame = float(strip.frame_end) + float(settings.nla_gap_frames) + 1.0
-                    imported_count += 1
-                    log(
-                        f"Added take '{clip_name}' from source '{os.path.basename(animation_path)}' "
-                        f"(action frames {frame_start_action:g}-{frame_end_action:g})."
-                    )
-
-                except Exception as animation_exc:
-                    skipped_count += 1
-                    log(f"SKIPPED '{clip_name}' due to error: {animation_exc}")
-                    if created_strip:
-                        try:
-                            nla_track.strips.remove(created_strip)
-                        except Exception:
-                            pass
-                    if copied_action and copied_action in bpy.data.actions:
-                        remove_action_safely(copied_action)
-                        if copied_action in all_created_actions:
-                            all_created_actions.remove(copied_action)
-
-                finally:
-                    # Clear the temporary armature's active action before removing
-                    # imported Actions. Never delete unrelated actions from the scene.
-                    if source_armature and source_armature.animation_data:
-                        try:
-                            source_armature.animation_data.action = None
-                        except Exception:
-                            pass
-                    if settings.delete_temp_rigs:
-                        delete_objects(imported_anim_objects)
-                    remove_imported_actions(imported_anim_actions)
-                    if target_fps is not None:
-                        context.scene.render.fps = target_fps[0]
-                        context.scene.render.fps_base = target_fps[1]
-
-            # Restore the common source frame rate after the last FBX import.
-            if target_fps is not None:
-                context.scene.render.fps = target_fps[0]
-                context.scene.render.fps_base = target_fps[1]
-                log(f"Scene FPS restored to {target_fps[2]:g} for export.")
-
-            # No active action: the NLA track is the single source of animation data.
-            if main_armature.animation_data:
-                main_armature.animation_data.action = None
-                for track in main_armature.animation_data.nla_tracks:
-                    track.mute = False
-                    track.is_solo = False
-                    for strip in track.strips:
-                        strip.mute = False
-                        strip.repeat = 1.0
-                        strip.scale = 1.0
-                        strip.blend_type = 'REPLACE'
-                        strip.extrapolation = 'NOTHING'
-
-            if imported_count == 0:
-                self.report({'ERROR'}, "No compatible animation clips were imported. See the Blender console log.")
-                log("No clips were created; export cancelled.")
-                return {'CANCELLED'}
-
-            # Set scene preview range to contain the sequential strips.
-            context.scene.frame_start = 1
-            context.scene.frame_end = max(2, int(round(cursor_frame)))
-            context.scene.frame_set(1)
-
-            # Select only the original base-character objects for export.
-            objects_to_export = [obj for obj in main_objects if obj.name in bpy.data.objects]
-            if main_armature not in objects_to_export:
-                objects_to_export.append(main_armature)
-            if settings.export_selected_only:
-                valid_selection = select_objects(objects_to_export)
-            else:
-                bpy.ops.object.select_all(action='SELECT')
-                valid_selection = list(context.scene.objects)
-            if main_armature.name in bpy.context.view_layer.objects:
-                bpy.context.view_layer.objects.active = main_armature
-
-            if not hasattr(bpy.ops, "export_scene") or not hasattr(bpy.ops.export_scene, "fbx"):
-                raise RuntimeError(
-                    "Blender's FBX exporter is not available. Enable/install the FBX import/export extension, then try again."
-                )
-
-            log(f"Exporting {imported_count} named NLA strip(s) to: {output_path}")
-            bpy.ops.export_scene.fbx(
-                filepath=output_path,
-                use_selection=bool(settings.export_selected_only),
-                object_types={'ARMATURE', 'MESH', 'EMPTY'},
-                add_leaf_bones=bool(settings.add_leaf_bones),
-                bake_anim=True,
-                bake_anim_use_all_bones=bool(settings.key_all_bones),
-                bake_anim_use_nla_strips=True,
-                bake_anim_use_all_actions=False,
-                bake_anim_force_startend_keying=bool(settings.force_start_end_keying),
-                bake_anim_step=float(settings.bake_step),
-                bake_anim_simplify_factor=0.0,
-                axis_forward='-Z',
-                axis_up='Y',
-                path_mode='AUTO',
-            )
-
-            log("Export complete. FBX exporter was configured for NLA Strips only (All Actions OFF).")
-            log("Expected take names: " + ", ".join(strip.name for strip in nla_track.strips))
-            self.report(
-                {'INFO'},
-                f"Exported {imported_count} animation(s); skipped {skipped_count}. Check the console for details.",
-            )
-            return {'FINISHED'}
-
+            succeeded = run_merge(context, settings, report, overwrite=self.overwrite)
+        except MergeAbort as exc:
+            report.error(str(exc))
         except Exception as exc:
-            log(f"FATAL ERROR: {exc}")
-            log(traceback.format_exc())
-            self.report({'ERROR'}, f"Merge/export failed: {exc}. See the Blender console for details.")
-            return {'CANCELLED'}
+            report.error(f"Unexpected error: {exc}")
+            print(traceback.format_exc())
+        finish_report(report, succeeded)
+        store_report(get_settings(context), report)
+        level = {'OK': 'INFO', 'WARNING': 'WARNING', 'FAILED': 'ERROR'}[report.status]
+        self.report({level}, report.summary)
+        return {'FINISHED'} if succeeded else {'CANCELLED'}
 
 
-class GC_AIO_OT_print_log(Operator):
-    bl_idname = "gcaio.print_log"
-    bl_label = "Print Log to Console"
-    bl_description = "Print the latest merge report to Blender's system console"
+class GC_AIO_OT_copy_report(Operator):
+    bl_idname = "gcaio.copy_report"
+    bl_label = "Copy Report"
+    bl_description = "Copy the full report of the last check or export to the clipboard"
+    bl_options = {'REGISTER', 'INTERNAL'}
 
     def execute(self, context):
-        print("\n" + "=" * 72)
-        print(f"{ADDON_LABEL} - LAST RUN LOG")
-        print("=" * 72)
-        print("\n".join(MERGER_LOG) if MERGER_LOG else "No merge has been run yet.")
-        print("=" * 72 + "\n")
+        settings = get_settings(context)
+        rows = [f"{ADDON_LABEL} {ADDON_VERSION} - {STUDIO_NAME} ({STUDIO_URL})",
+                f"{settings.report_title}: {settings.report_summary}", ""]
+        rows += [f"[{line.level}] {line.text}" for line in settings.report_lines]
+        context.window_manager.clipboard = "\n".join(rows)
+        self.report({'INFO'}, "Report copied to the clipboard.")
+        return {'FINISHED'}
+
+
+class GC_AIO_OT_back_to_scene(Operator):
+    bl_idname = "gcaio.back_to_scene"
+    bl_label = "Back to My Scene"
+    bl_description = "Leave the review scene and return to the scene you were working in"
+    bl_options = {'REGISTER', 'INTERNAL'}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene.gcaio_source_scene is not None and context.window is not None
+
+    def execute(self, context):
+        context.window.scene = context.scene.gcaio_source_scene
         return {'FINISHED'}
 
 
@@ -981,21 +1646,39 @@ class GC_AIO_OT_print_log(Operator):
 # UI
 # -----------------------------------------------------------------------------
 
-class GC_AIO_UL_animation_list(UIList):
-    def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
-        if self.layout_type in {'DEFAULT', 'COMPACT'}:
-            row = layout.row(align=True)
-            if item.filepath:
-                path = clean_path(item.filepath)
-                name = os.path.basename(path)
-                file_icon = 'ANIM_DATA' if os.path.isfile(path) else 'ERROR'
-            else:
-                name = "Empty animation slot"
-                file_icon = 'DOT'
-            row.label(text=name, icon=file_icon)
-        elif self.layout_type == 'GRID':
-            layout.alignment = 'CENTER'
-            layout.label(text="", icon='ANIM_DATA')
+REPORT_ICONS = {"INFO": 'DOT', "OK": 'CHECKMARK', "WARNING": 'ERROR', "ERROR": 'CANCEL'}
+STATUS_ICONS = {"OK": 'CHECKMARK', "WARNING": 'ERROR', "FAILED": 'CANCEL'}
+MAX_PANEL_REPORT_LINES = 14
+
+
+def draw_credit(layout):
+    """Studio credit. The website opens only when the artist clicks the button."""
+    row = layout.row(align=True)
+    row.operator("wm.url_open", text=STUDIO_NAME, icon='URL').url = STUDIO_URL
+    row.label(text=f"Free add-on  v{ADDON_VERSION}")
+
+
+class GC_AIO_UL_animations(UIList):
+    def draw_item(self, _context, layout, _data, item, _icon, _active_data, _active_propname, _index):
+        path = clean_path(item.filepath)
+        if not path:
+            layout.label(text="(empty row - type a path below)", icon='DOT')
+        elif os.path.isfile(path):
+            layout.label(text=os.path.basename(path), icon='ANIM_DATA')
+        else:
+            layout.label(text=os.path.basename(path) + "  (missing)", icon='ERROR')
+
+
+class GC_AIO_MT_list_menu(Menu):
+    bl_idname = "GC_AIO_MT_list_menu"
+    bl_label = "More List Tools"
+
+    def draw(self, _context):
+        layout = self.layout
+        layout.operator("gcaio.add_empty_slot", icon='GREASEPENCIL')
+        layout.operator("gcaio.remove_missing", icon='GHOST_DISABLED')
+        layout.separator()
+        layout.operator("gcaio.clear_animations", icon='TRASH')
 
 
 class GC_AIO_PT_main_panel(Panel):
@@ -1007,67 +1690,115 @@ class GC_AIO_PT_main_panel(Panel):
 
     def draw(self, context):
         layout = self.layout
-        settings = context.scene.gcaio_settings
+        settings = get_settings(context)
 
-        # Visible credit; opens the default browser only when clicked.
-        credit = layout.row(align=True)
-        credit.operator("wm.url_open", text=STUDIO_NAME, icon='URL').url = STUDIO_URL
-        credit.label(text="Free add-on")
-
-        box = layout.box()
-        box.label(text="1. Main Character", icon='ARMATURE_DATA')
-        box.prop(settings, "tpose_fbx", text="T-pose Skinned FBX")
+        draw_credit(layout)
+        if context.scene.gcaio_source_scene is not None:
+            box = layout.box()
+            box.label(text="You are viewing the merged result.", icon='INFO')
+            box.operator("gcaio.back_to_scene", icon='LOOP_BACK')
 
         box = layout.box()
-        box.label(text="2. Animation FBXs", icon='ACTION')
+        box.label(text="1. Character", icon='ARMATURE_DATA')
+        box.prop(settings, "tpose_fbx", text="")
+
+        box = layout.box()
+        count = sum(1 for item in settings.animations if item.filepath.strip())
+        box.label(text=f"2. Animations ({count})", icon='ACTION')
         row = box.row()
-        row.template_list(
-            "GC_AIO_UL_animation_list",
-            "",
-            settings,
-            "animations",
-            settings,
-            "active_animation_index",
-            rows=5,
-        )
-        buttons = row.column(align=True)
-        buttons.operator("gcaio.add_animation", text="", icon='FILEBROWSER')
-        buttons.operator("gcaio.add_empty_slot", text="", icon='ADD')
-        buttons.operator("gcaio.remove_animation", text="", icon='REMOVE')
-        buttons.operator("gcaio.clear_animations", text="", icon='TRASH')
-
+        row.template_list("GC_AIO_UL_animations", "", settings, "animations",
+                          settings, "active_animation_index", rows=5)
+        column = row.column(align=True)
+        column.operator("gcaio.add_animation", text="", icon='ADD')
+        column.operator("gcaio.add_folder", text="", icon='FILE_FOLDER')
+        column.operator("gcaio.remove_animation", text="", icon='REMOVE')
+        column.separator()
+        column.menu("GC_AIO_MT_list_menu", text="", icon='DOWNARROW_HLT')
         if 0 <= settings.active_animation_index < len(settings.animations):
-            selected_item = settings.animations[settings.active_animation_index]
-            box.prop(selected_item, "filepath", text="Selected")
-
-        box.operator("gcaio.add_folder", text="Add All FBX From Folder", icon='FILE_FOLDER')
-        box.label(text="Use one animation clip per FBX for the clearest results.", icon='INFO')
+            box.prop(settings.animations[settings.active_animation_index], "filepath", text="")
+        if not count:
+            box.label(text="Press + and select one or more FBX files.", icon='INFO')
 
         box = layout.box()
         box.label(text="3. Output", icon='EXPORT')
-        box.prop(settings, "output_fbx", text="Output FBX")
+        box.prop(settings, "output_fbx", text="")
 
+        column = layout.column(align=True)
+        column.operator("gcaio.validate", icon='VIEWZOOM')
+        row = column.row(align=True)
+        row.scale_y = 1.6
+        row.operator("gcaio.merge_export", icon='PLAY')
+
+
+class GC_AIO_PT_advanced(Panel):
+    bl_label = "Advanced Settings"
+    bl_idname = "GC_AIO_PT_advanced"
+    bl_parent_id = "GC_AIO_PT_main_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = SIDEBAR_TAB
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw(self, context):
+        layout = self.layout
+        settings = get_settings(context)
+        column = layout.column()
+        column.prop(settings, "strict_rig_check")
+        column.prop(settings, "fps_policy")
+        column.prop(settings, "key_all_bones")
+        column.prop(settings, "add_leaf_bones")
+        column.separator()
+        column.prop(settings, "keep_result_scene")
+        sub = column.column()
+        sub.active = settings.keep_result_scene
+        sub.prop(settings, "nla_gap_frames")
+        column.separator()
+        column.label(text="One take per NLA strip; no other export mode.", icon='INFO')
+
+
+class GC_AIO_PT_results(Panel):
+    bl_label = "Results"
+    bl_idname = "GC_AIO_PT_results"
+    bl_parent_id = "GC_AIO_PT_main_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = SIDEBAR_TAB
+
+    def draw(self, context):
+        layout = self.layout
+        settings = get_settings(context)
+        if not settings.report_status:
+            layout.label(text="Nothing has been run yet.", icon='INFO')
+            return
         box = layout.box()
-        box.label(text="Options", icon='PREFERENCES')
-        box.prop(settings, "clear_scene_first")
-        box.prop(settings, "delete_temp_rigs")
-        box.prop(settings, "export_selected_only")
-        box.prop(settings, "add_leaf_bones")
-        box.separator()
-        box.label(text="Rig Validation", icon='BONE_DATA')
-        box.prop(settings, "skip_missing_bones")
-        box.separator()
-        box.label(text="Animation Export", icon='ACTION')
-        box.label(text="NLA Strips only; All Actions is disabled to prevent duplicate takes.", icon='CHECKMARK')
-        box.prop(settings, "key_all_bones")
-        box.prop(settings, "force_start_end_keying")
-        box.prop(settings, "keep_actions_saved")
-        box.prop(settings, "nla_gap_frames")
-        box.prop(settings, "bake_step")
+        box.alert = settings.report_status == "FAILED"
+        box.label(text=settings.report_title, icon=STATUS_ICONS.get(settings.report_status, 'INFO'))
+        box.label(text=settings.report_summary)
+        column = layout.column(align=True)
+        lines = settings.report_lines
+        # Problems first, so they are visible without scrolling.
+        ordered = ([line for line in lines if line.level in ("ERROR", "WARNING")]
+                   + [line for line in lines if line.level not in ("ERROR", "WARNING")])
+        for line in ordered[:MAX_PANEL_REPORT_LINES]:
+            column.label(text=line.text, icon=REPORT_ICONS.get(line.level, 'DOT'))
+        if len(ordered) > MAX_PANEL_REPORT_LINES:
+            column.label(text=f"... {len(ordered) - MAX_PANEL_REPORT_LINES} more line(s). "
+                              "Copy the report to read everything.")
+        row = layout.row(align=True)
+        row.operator("gcaio.copy_report", icon='COPYDOWN')
+        if settings.report_output and os.path.isfile(settings.report_output):
+            row.operator("wm.path_open", text="Open Folder", icon='FILE_FOLDER').filepath = \
+                os.path.dirname(settings.report_output)
 
-        layout.separator()
-        layout.operator("gcaio.merge_export", icon='PLAY')
-        layout.operator("gcaio.print_log", icon='CONSOLE')
+
+class GC_AIO_Preferences(AddonPreferences):
+    bl_idname = __package__ or __name__
+
+    def draw(self, _context):
+        layout = self.layout
+        draw_credit(layout)
+        layout.label(text=f"Open the 3D Viewport sidebar (N) and choose the '{SIDEBAR_TAB}' tab.",
+                     icon='INFO')
 
 
 # -----------------------------------------------------------------------------
@@ -1076,33 +1807,49 @@ class GC_AIO_PT_main_panel(Panel):
 
 CLASSES = (
     GC_AIO_AnimationItem,
+    GC_AIO_ReportLine,
     GC_AIO_Settings,
-    GC_AIO_OT_add_animation,
-    GC_AIO_OT_add_empty_slot,
-    GC_AIO_OT_remove_animation,
-    GC_AIO_OT_clear_animations,
+    GC_AIO_OT_add_animations,
     GC_AIO_OT_add_folder,
+    GC_AIO_OT_add_manual_row,
+    GC_AIO_OT_remove_animation,
+    GC_AIO_OT_remove_missing,
+    GC_AIO_OT_clear_animations,
+    GC_AIO_OT_validate,
     GC_AIO_OT_merge_export,
-    GC_AIO_OT_print_log,
-    GC_AIO_UL_animation_list,
+    GC_AIO_OT_copy_report,
+    GC_AIO_OT_back_to_scene,
+    GC_AIO_UL_animations,
+    GC_AIO_MT_list_menu,
     GC_AIO_PT_main_panel,
+    GC_AIO_PT_advanced,
+    GC_AIO_PT_results,
+    GC_AIO_Preferences,
 )
 
 
 def register():
+    if hasattr(bpy.types, "GC_AIO_PT_main_panel"):
+        raise RuntimeError(
+            f"Another copy of {ADDON_LABEL} is already enabled. Disable and remove the older "
+            "version in Preferences > Add-ons, restart Blender, then enable this one.")
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    bpy.types.Scene.gcaio_settings = bpy.props.PointerProperty(type=GC_AIO_Settings)
+    bpy.types.Scene.gcaio_settings = PointerProperty(type=GC_AIO_Settings)
+    bpy.types.Scene.gcaio_source_scene = PointerProperty(
+        type=bpy.types.Scene,
+        name="Source Scene",
+        description="The scene this review scene was created from",
+    )
 
 
 def unregister():
-    if hasattr(bpy.types.Scene, "gcaio_settings"):
-        del bpy.types.Scene.gcaio_settings
+    for name in ("gcaio_source_scene", "gcaio_settings"):
+        if hasattr(bpy.types.Scene, name):
+            delattr(bpy.types.Scene, name)
     for cls in reversed(CLASSES):
-        try:
+        if getattr(cls, "is_registered", False):
             bpy.utils.unregister_class(cls)
-        except Exception:
-            pass
 
 
 if __name__ == "__main__":
