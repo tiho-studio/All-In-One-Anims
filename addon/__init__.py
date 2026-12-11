@@ -43,6 +43,7 @@ import mmap
 import os
 import re
 import struct
+import textwrap
 import traceback
 import zlib
 
@@ -471,6 +472,12 @@ class Report:
                 f"{self.title}: {self.summary}", ""]
         rows += [f"[{level}] {text}" for level, text in self.lines]
         return "\n".join(rows)
+
+
+def redraw_ui(context):
+    for window in context.window_manager.windows:
+        for area in window.screen.areas:
+            area.tag_redraw()
 
 
 def store_report(settings, report):
@@ -1394,7 +1401,7 @@ def add_animation_path(settings, filepath):
 
 class GC_AIO_OT_add_animations(Operator):
     bl_idname = "gcaio.add_animation"
-    bl_label = "Add Animation FBX Files"
+    bl_label = "Add Animation Files"
     bl_description = ("Browse for animation FBX files. Select as many as you like "
                       "(Shift- or Ctrl-click) and confirm")
     bl_options = {'REGISTER', 'INTERNAL'}
@@ -1428,7 +1435,7 @@ class GC_AIO_OT_add_animations(Operator):
 
 class GC_AIO_OT_add_folder(Operator):
     bl_idname = "gcaio.add_folder"
-    bl_label = "Add Every FBX in This Folder"
+    bl_label = "Add This Folder"
     bl_description = ("Choose a folder and add every .fbx file in it (not its sub-folders). "
                       "The character FBX is left out")
     bl_options = {'REGISTER', 'INTERNAL'}
@@ -1561,6 +1568,7 @@ class GC_AIO_OT_validate(Operator):
             report.summary = (f"{usable} animation file(s) ready, {len(report.skipped)} would be skipped. "
                               "Rig compatibility is checked during the merge.")
         store_report(settings, report)
+        redraw_ui(context)
         level = {'OK': 'INFO', 'WARNING': 'WARNING', 'FAILED': 'ERROR'}[report.status]
         self.report({level}, report.summary)
         return {'FINISHED'}
@@ -1606,6 +1614,7 @@ class GC_AIO_OT_merge_export(Operator):
             print(traceback.format_exc())
         finish_report(report, succeeded)
         store_report(get_settings(context), report)
+        redraw_ui(context)
         level = {'OK': 'INFO', 'WARNING': 'WARNING', 'FAILED': 'ERROR'}[report.status]
         self.report({level}, report.summary)
         return {'FINISHED'} if succeeded else {'CANCELLED'}
@@ -1649,6 +1658,17 @@ class GC_AIO_OT_back_to_scene(Operator):
 REPORT_ICONS = {"INFO": 'DOT', "OK": 'CHECKMARK', "WARNING": 'ERROR', "ERROR": 'CANCEL'}
 STATUS_ICONS = {"OK": 'CHECKMARK', "WARNING": 'ERROR', "FAILED": 'CANCEL'}
 MAX_PANEL_REPORT_LINES = 14
+
+
+def wrapped_lines(context, text):
+    """Split a message so it fits the sidebar instead of being cut off."""
+    region = getattr(context, "region", None)
+    width = region.width if region else 320
+    scale = context.preferences.system.ui_scale if context.preferences else 1.0
+    if scale <= 0.0:  # No interface, for example in background mode.
+        scale = 1.0
+    characters = max(24, int((width - 75) / (7.0 * scale)))
+    return textwrap.wrap(text, characters, break_long_words=True) or [""]
 
 
 def draw_credit(layout):
@@ -1744,7 +1764,8 @@ class GC_AIO_PT_advanced(Panel):
         settings = get_settings(context)
         column = layout.column()
         column.prop(settings, "strict_rig_check")
-        column.prop(settings, "fps_policy")
+        column.label(text="Clips with a different frame rate:")
+        column.prop(settings, "fps_policy", text="")
         column.prop(settings, "key_all_bones")
         column.prop(settings, "add_leaf_bones")
         column.separator()
@@ -1773,14 +1794,18 @@ class GC_AIO_PT_results(Panel):
         box = layout.box()
         box.alert = settings.report_status == "FAILED"
         box.label(text=settings.report_title, icon=STATUS_ICONS.get(settings.report_status, 'INFO'))
-        box.label(text=settings.report_summary)
+        for part in wrapped_lines(context, settings.report_summary):
+            box.label(text=part)
         column = layout.column(align=True)
         lines = settings.report_lines
         # Problems first, so they are visible without scrolling.
         ordered = ([line for line in lines if line.level in ("ERROR", "WARNING")]
                    + [line for line in lines if line.level not in ("ERROR", "WARNING")])
         for line in ordered[:MAX_PANEL_REPORT_LINES]:
-            column.label(text=line.text, icon=REPORT_ICONS.get(line.level, 'DOT'))
+            parts = wrapped_lines(context, line.text)
+            column.label(text=parts[0], icon=REPORT_ICONS.get(line.level, 'DOT'))
+            for part in parts[1:]:
+                column.label(text=part, icon='BLANK1')
         if len(ordered) > MAX_PANEL_REPORT_LINES:
             column.label(text=f"... {len(ordered) - MAX_PANEL_REPORT_LINES} more line(s). "
                               "Copy the report to read everything.")
