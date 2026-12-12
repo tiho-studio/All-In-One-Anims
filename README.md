@@ -20,7 +20,7 @@ This is a merging tool, not a retargeter. The animation files must use the same 
 
 ## Install
 
-1. Download `game_character_all_in_one.py` from the [latest release](https://github.com/tiho-studio/All-In-One-Anims/releases).
+1. Get `game_character_all_in_one.py`: from the [Releases page](https://github.com/tiho-studio/All-In-One-Anims/releases) once a release is published. Until then, download [`addon/__init__.py`](addon/__init__.py) and rename it to `game_character_all_in_one.py` (it is the same file), or build it with `python scripts/build.py`.
 2. In Blender: **Edit > Preferences > Add-ons**, open the **⌄** menu at the top right, choose **Install from Disk...** and pick the file.
 3. Tick the checkbox next to **Game Character All in One**.
 

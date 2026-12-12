@@ -6,7 +6,7 @@
 
 ## Which file to download
 
-Both files hold the same add-on. Pick one.
+Both files hold the same add-on. Pick one. They are attached to each release on the [Releases page](https://github.com/tiho-studio/All-In-One-Anims/releases). If no release is published yet, download [`addon/__init__.py`](../addon/__init__.py) and rename it to `game_character_all_in_one.py`; it is the same file.
 
 | File | Use it when |
 |---|---|
