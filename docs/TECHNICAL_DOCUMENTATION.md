@@ -9,7 +9,8 @@ addon/__init__.py            The whole add-on. The single source for both packag
 addon/blender_manifest.toml  Extension manifest (id, version, maintainer, website, license).
 scripts/build.py             Builds dist/game_character_all_in_one.py and the extension ZIP.
 scripts/capture_screenshots.py  Drives a real Blender window to make the documentation screenshots.
-scripts/max_list_takes.ps1   Reads the take list from the 3ds Max FBX import dialog.
+scripts/max_list_takes.ps1   Reads the take list from the 3ds Max FBX import dialog; with -Take, imports
+                             that take and records a viewport picture and bone positions.
 scripts/build_docs.py        Builds the offline HTML manual docs/manual/index.html from the Markdown.
 tests/fixtures.py            Generates the synthetic character and clips.
 tests/run_tests.py           Integration tests (run inside Blender).

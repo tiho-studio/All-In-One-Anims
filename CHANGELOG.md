@@ -23,6 +23,7 @@ The merge was rebuilt and, for the first time, tested in Blender. See [docs/TEST
 - Add-on preferences showing the tiho.studio credit.
 - Integration tests, install tests, synthetic fixtures, build script and CI.
 - Documentation with real screenshots: quick start, quick setup, quick tutorial, full tutorial, user manual, troubleshooting, technical documentation and test results.
+- A worked example with a real Mixamo character and ten Mixamo animations, from download to 3ds Max (`docs/MIXAMO_TUTORIAL.md`).
 - Offline HTML manual (`docs/manual/index.html`, and a single-file version for releases) built from the same pages.
 - Issue and pull request templates, security policy and code of conduct.
 

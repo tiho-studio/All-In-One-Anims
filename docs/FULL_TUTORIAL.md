@@ -2,7 +2,7 @@
 
 **Game Character All in One**, a free Blender add-on by [tiho.studio](https://tiho.studio/).
 
-This tutorial goes from exported files to a merged FBX checked in 3ds Max. You do not need to know Blender. Every screenshot is a real capture of version 2.1.0 in Blender 5.3 (and one of 3ds Max 2027), made with a small box character that the test scripts generate.
+This tutorial goes from exported files to a merged FBX checked in 3ds Max. You do not need to know Blender. Every screenshot is a real capture of version 2.1.0 in Blender 5.3 and 3ds Max 2027. Most use a small box character that the test scripts generate, because it also shows the error cases; for a real character, see the [Mixamo tutorial](MIXAMO_TUTORIAL.md).
 
 Contents: [1. Prepare your files](#1-prepare-your-files) · [2. Open the panel](#2-open-the-panel) · [3. Choose the character](#3-choose-the-character) · [4. Add the animations](#4-add-the-animations) · [5. Choose the output](#5-choose-the-output) · [6. Check the files](#6-check-the-files-optional) · [7. Merge and export](#7-merge-and-export) · [8. Review in Blender](#8-review-the-takes-in-blender) · [9. Check in 3ds Max](#9-check-the-file-in-3ds-max) · [10. When files are skipped](#10-when-files-are-skipped) · [11. Advanced settings](#11-advanced-settings)
 
@@ -147,7 +147,13 @@ The review scene is replaced the next time you export. If you do not want it, tu
 
 *3ds Max 2027, FBX plug-in 2020.3.9: Idle, Jump, Run_InPlace and Walk_RootMotion. "No animation" is the dialog's own entry.*
 
-4. Choose the take you want and click **OK**. 3ds Max imports one take per import. To bring in another take onto the same character, import again with **File content** set to **Add and update animation** and choose the next take.
+4. Choose the take you want and click **OK**.
+
+   ![A Mixamo character in 3ds Max on a frame of the imported Mma Kick take](screenshots/mixamo/08_3ds_max_mma_kick.png)
+
+   *An imported take in 3ds Max 2027, from the [Mixamo tutorial](MIXAMO_TUTORIAL.md).*
+
+   3ds Max imports one take per import. To bring in another take onto the same character, import again with **File content** set to **Add and update animation** and choose the next take.
 
 Do not judge the file by Windows 3D Viewer. Its animation menu shows the viewer's own effects, not the takes in your FBX.
 
