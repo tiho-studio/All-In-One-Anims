@@ -69,7 +69,7 @@ jobs:
         run: python scripts/build_docs.py --standalone dist/Game_Character_All_in_One_Manual.html
 
       - name: Upload the built packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: game_character_all_in_one
           path: dist/
