@@ -119,7 +119,7 @@ writes `dist/game_character_all_in_one.py` and `dist/game_character_all_in_one-2
 ## Documentation build
 
 ```text
-python -m pip install markdown
+python -m pip install markdown==3.10.2
 python scripts/build_docs.py                                   writes docs/manual/index.html
 python scripts/build_docs.py --check                           fails if it is out of date (CI)
 python scripts/build_docs.py --standalone dist/Game_Character_All_in_One_Manual.html

@@ -204,7 +204,7 @@ footer{max-width:62rem;color:var(--muted);font-size:.88rem;border-top:1px solid 
 <td>Version history</td>
 </tr>
 <tr>
-<td><a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/contributing.md">Contributing</a></td>
+<td><a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/CONTRIBUTING.md">Contributing</a></td>
 <td>Reporting problems and working on the code</td>
 </tr>
 </tbody>
@@ -234,9 +234,9 @@ footer{max-width:62rem;color:var(--muted);font-size:.88rem;border-top:1px solid 
 </table></div>
 <p>Not tested yet: Blender versions older than 5.3, macOS and Linux desktops, Unity and Unreal imports, and real Character Creator, AccuRig or Cascadeur files (the tests use a synthetic character made by the test scripts). The full account is in <a href="#test-results">docs/TEST_RESULTS.md</a>.</p>
 <h2 id="overview--privacy">Privacy</h2>
-<p>The add-on reads the FBX files you choose and writes the FBX you ask for. It makes no network requests and collects nothing. The <strong>tiho.studio</strong> button opens <a href="https://tiho.studio/">https://tiho.studio/</a> in your browser, and only when you click it. See <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/security.md">SECURITY.md</a>.</p>
+<p>The add-on reads the FBX files you choose and writes the FBX you ask for. It makes no network requests and collects nothing. The <strong>tiho.studio</strong> button opens <a href="https://tiho.studio/">https://tiho.studio/</a> in your browser, and only when you click it. See <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/SECURITY.md">SECURITY.md</a>.</p>
 <h2 id="overview--license-and-credit">License and credit</h2>
-<p>Free of charge, released under the <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/license">GNU General Public License v3.0 or later</a>.</p>
+<p>Free of charge, released under the <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/LICENSE">GNU General Public License v3.0 or later</a>.</p>
 <p>Made and maintained by <a href="https://tiho.studio/">tiho.studio</a>. Bug reports and requests: <a href="https://github.com/tiho-studio/All-In-One-Anims/issues">GitHub issues</a>.</p>
 <a class="top" href="#contents">Back to the chapter list</a>
 </section>
@@ -1347,7 +1347,7 @@ child bone:  basis = (rest_parent⁻¹ · rest)⁻¹ · M_parent⁻¹ · M
 </code></pre>
 <p>writes <code>dist/game_character_all_in_one.py</code> and <code>dist/game_character_all_in_one-2.1.0.zip</code>. <code>dist/</code> is not committed.</p>
 <h2 id="technical--documentation-build">Documentation build</h2>
-<pre><code class="language-text">python -m pip install markdown
+<pre><code class="language-text">python -m pip install markdown==3.10.2
 python scripts/build_docs.py                                   writes docs/manual/index.html
 python scripts/build_docs.py --check                           fails if it is out of date (CI)
 python scripts/build_docs.py --standalone dist/Game_Character_All_in_One_Manual.html

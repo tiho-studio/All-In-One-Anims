@@ -9,8 +9,9 @@ chapter list, and checks every link on the way.
     python scripts/build_docs.py --check         fail if docs/manual/index.html is out of date
     python scripts/build_docs.py --standalone F  also write F, one file with the images embedded
 
-Needs the Python package ``markdown`` (pip install markdown). The page uses no
-external fonts, scripts or styles and makes no network requests.
+Needs the Python package ``markdown``: pip install markdown==3.10.2 (the
+version CI uses; another version may produce slightly different HTML). The
+page uses no external fonts, scripts or styles and makes no network requests.
 """
 import argparse
 import base64
@@ -22,7 +23,7 @@ import sys
 try:
     import markdown
 except ImportError:
-    sys.exit("build_docs.py needs the 'markdown' package: python -m pip install markdown")
+    sys.exit("build_docs.py needs the 'markdown' package: python -m pip install markdown==3.10.2")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "manual", "index.html")
@@ -98,9 +99,9 @@ def render(path, key, problems, embed):
         target, _, anchor = href.partition("#")
         if not target:
             return f'href="#{key}--{anchor}"'
-        full = os.path.normcase(os.path.normpath(os.path.join(base, target)))
-        if full in PAGE_KEYS:
-            other = PAGE_KEYS[full]
+        full = os.path.normpath(os.path.join(base, target))
+        if os.path.normcase(full) in PAGE_KEYS:
+            other = PAGE_KEYS[os.path.normcase(full)]
             return f'href="#{other}--{anchor}"' if anchor else f'href="#{other}"'
         if not os.path.exists(full):
             problems.append(f"{os.path.relpath(path, ROOT)}: link to a missing file: {href}")
