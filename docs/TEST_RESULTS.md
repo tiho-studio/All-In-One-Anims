@@ -179,4 +179,4 @@ The illustrations and historical captures that came with version 2.0.1 are not u
 
 ## Continuous integration
 
-`.github/workflows/tests.yml` downloads Blender 5.3.0 for Linux and runs the build and both test scripts on every push and pull request. Its status is shown on the repository's **Actions** page.
+`.github/workflows/tests.yml` downloads Blender 5.3.0 for Linux and runs the build and both test scripts on every push and pull request. The first run, on the commit that added the documentation, passed with the same counts on Ubuntu without a display: 46 of 46 integration tests and 20 of 20 install checks. That covers Blender 5.3.0 on Linux in background mode only, not a Linux desktop session. The current status is on the repository's **Actions** page.
