@@ -16,7 +16,7 @@ You give it one skinned T-pose character FBX and any number of animation FBX fil
 
 ## Set it up (once)
 
-1. Download `game_character_all_in_one.py`.
+1. Download [game_character_all_in_one.py](https://github.com/tiho-studio/All-In-One-Anims/releases/latest/download/game_character_all_in_one.py) (always the newest version).
 2. Blender: **Edit > Preferences > Add-ons > ⌄ > Install from Disk...**, pick the file.
 3. Tick **Game Character All in One**.
 

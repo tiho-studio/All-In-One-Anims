@@ -24,7 +24,7 @@ This is a merging tool, not a retargeter. The animation files must use the same 
 
 ## Install
 
-1. Get `game_character_all_in_one.py`: from the [Releases page](https://github.com/tiho-studio/All-In-One-Anims/releases) once a release is published. Until then, download [`addon/__init__.py`](addon/__init__.py) and rename it to `game_character_all_in_one.py` (it is the same file), or build it with `python scripts/build.py`.
+1. Download **[game_character_all_in_one.py](https://github.com/tiho-studio/All-In-One-Anims/releases/latest/download/game_character_all_in_one.py)** (always the latest version). All files and notes of each version: [latest release](https://github.com/tiho-studio/All-In-One-Anims/releases/latest).
 2. In Blender: **Edit > Preferences > Add-ons**, open the **⌄** menu at the top right, choose **Install from Disk...** and pick the file.
 3. Tick the checkbox next to **Game Character All in One**.
 
@@ -42,7 +42,7 @@ With pictures: [Quick tutorial](docs/QUICK_TUTORIAL.md). Every step and option: 
 
 ## Documentation
 
-**Offline manual:** every page below, with all screenshots, in one page that works without internet. Open [`docs/manual/index.html`](docs/manual/index.html) from a downloaded copy of this repository (**Code > Download ZIP**), or the standalone `Game_Character_All_in_One_Manual.html` attached to a release.
+**Offline manual:** every page below, with all screenshots, in one page that works without internet. Open [`docs/manual/index.html`](docs/manual/index.html) from a downloaded copy of this repository (**Code > Download ZIP**), or download the single-file [Game_Character_All_in_One_Manual.html](https://github.com/tiho-studio/All-In-One-Anims/releases/latest/download/Game_Character_All_in_One_Manual.html) from the latest release.
 
 | Start here | |
 |---|---|
