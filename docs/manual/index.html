@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="scripts/build_docs.py">
+<title>Game Character All in One 2.1.0 - Manual - tiho.studio</title>
+<style>
+:root{
+  --paper:#eef0f2; --sheet:#fbfcfd; --ink:#1d232a; --muted:#5a6470; --rule:#cfd5db;
+  --track:#dde2e7; --strip-start:#c98a2e; --strip-ref:#3f6fa5; --strip-dev:#6b7684;
+  --link:#2f5f95; --code:#e6eaee; --focus:#c98a2e;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#24282d; --sheet:#2d3238; --ink:#e4e7ea; --muted:#a3acb6; --rule:#434a52;
+    --track:#363c43; --strip-start:#d9963a; --strip-ref:#5a8cc4; --strip-dev:#7d8894;
+    --link:#8db8e6; --code:#383f47;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--link)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:2px}
+.layout{display:grid;grid-template-columns:18rem minmax(0,1fr);min-height:100vh}
+/* Chapter list, drawn like a track of NLA strips */
+nav.tracks{position:sticky;top:0;height:100vh;overflow:auto;padding:1.25rem 1rem 2rem;
+  background:var(--track);border-right:1px solid var(--rule)}
+.brand{margin:0 0 1.25rem}
+.brand .product{display:block;font-weight:700;font-size:1.05rem;line-height:1.3}
+.brand .by{font-size:.85rem;color:var(--muted)}
+.group{margin:1rem 0 .35rem;font-size:.8rem;font-weight:600;color:var(--muted)}
+nav ol{list-style:none;margin:0;padding:0}
+nav li{margin:0 0 .3rem}
+.strip{display:block;text-decoration:none;color:var(--ink);background:var(--sheet);
+  border-left:.4rem solid var(--strip-ref);border-radius:3px;padding:.3rem .6rem;font-size:.92rem;line-height:1.35}
+.strip.start{border-left-color:var(--strip-start)}
+.strip.developers{border-left-color:var(--strip-dev)}
+.strip:hover{background:var(--paper)}
+.strip[aria-current="true"]{font-weight:600;box-shadow:inset 0 0 0 1px var(--rule)}
+/* The sections of the chapter being read unfold under its strip */
+nav ol.subs{display:none;padding:.3rem 0 .3rem .6rem;border-left:1px dotted var(--rule);margin:.2rem 0 .4rem 1rem}
+.strip[aria-current="true"] + ol.subs{display:block}
+nav ol.subs a{display:block;font-size:.84rem;color:var(--muted);text-decoration:none;padding:.08rem .3rem;line-height:1.35}
+nav ol.subs a:hover{color:var(--ink)}
+main{min-width:0;padding:2.5rem clamp(1rem,4vw,3.5rem) 5rem}
+.masthead{max-width:46rem;margin:0 0 3rem}
+.masthead h1{font-size:clamp(2rem,4.2vw,3rem);line-height:1.1;margin:0 0 .6rem;font-weight:700;letter-spacing:-.01em}
+.masthead p{margin:.2rem 0;color:var(--muted);max-width:40rem}
+.masthead .facts{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin-top:1rem;font-size:.9rem}
+section.page{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;
+  padding:1.75rem clamp(1rem,3vw,2.5rem) 2rem;margin:0 0 2rem;max-width:62rem}
+section.page > :not(p:has(> a.shot)):not(p:has(> img)):not(.table){max-width:44rem}
+section.page h1{font-size:1.75rem;line-height:1.2;margin:0 0 1rem;padding-bottom:.6rem;border-bottom:3px solid var(--strip-ref)}
+section.page.start h1{border-bottom-color:var(--strip-start)}
+section.page.developers h1{border-bottom-color:var(--strip-dev)}
+h2{font-size:1.3rem;line-height:1.3;margin:2.2rem 0 .6rem}
+h3{font-size:1.08rem;margin:1.6rem 0 .4rem}
+p,li{max-width:44rem}
+img{max-width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:3px;margin:.5rem 0}
+a.shot{display:inline-block;cursor:zoom-in}
+p:has(> a.shot) + p > em:only-child, p > em:only-child{color:var(--muted);font-size:.92rem}
+code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.88em;background:var(--code);padding:.08em .3em;border-radius:3px}
+pre{background:var(--code);padding:.8rem 1rem;border-radius:4px;overflow:auto;max-width:44rem}
+pre code{padding:0;background:none}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;font-size:.93rem}
+th,td{border-bottom:1px solid var(--rule);padding:.45rem .7rem .45rem 0;text-align:left;vertical-align:top}
+th{font-weight:600;border-bottom-width:2px}
+footer{max-width:62rem;color:var(--muted);font-size:.88rem;border-top:1px solid var(--rule);padding-top:1rem}
+.top{font-size:.85rem;display:inline-block;margin-top:1.5rem}
+@media (max-width: 860px){
+  .layout{display:block}
+  nav.tracks{position:static;height:auto;border-right:0;border-bottom:1px solid var(--rule)}
+  .strip[aria-current="true"] + ol.subs{display:none}
+  main{padding-top:1.5rem}
+}
+@media print{
+  body{background:#fff;color:#000;font-size:11pt}
+  .layout{display:block}
+  nav.tracks,.top{display:none}
+  section.page{border:0;padding:0;page-break-before:always;max-width:none}
+  a{color:#000}
+  img{max-height:16cm;width:auto}
+}
+</style>
+</head>
+<body>
+<!-- Generated by scripts/build_docs.py from the Markdown files. Edit those, not this file. -->
+<div class="layout">
+<nav class="tracks" id="contents" aria-label="Chapters">
+<p class="brand"><span class="product">Game Character All in One</span>
+<span class="by">Manual for version 2.1.0 &middot; by <a href="https://tiho.studio/">tiho.studio</a></span></p>
+<p class="group">Start here</p><ol><li><a class="strip start" href="#overview">Overview</a><ol class="subs"><li><a href="#overview--what-you-get">What you get</a></li><li><a href="#overview--install">Install</a></li><li><a href="#overview--use">Use</a></li><li><a href="#overview--documentation">Documentation</a></li><li><a href="#overview--what-has-been-tested">What has been tested</a></li><li><a href="#overview--privacy">Privacy</a></li><li><a href="#overview--license-and-credit">License and credit</a></li></ol></li><li><a class="strip start" href="#quick-start">Quick start</a><ol class="subs"><li><a href="#quick-start--what-it-does">What it does</a></li><li><a href="#quick-start--what-you-need">What you need</a></li><li><a href="#quick-start--set-it-up-once">Set it up (once)</a></li><li><a href="#quick-start--use-it">Use it</a></li><li><a href="#quick-start--what-you-get">What you get</a></li><li><a href="#quick-start--where-to-go-next">Where to go next</a></li></ol></li><li><a class="strip start" href="#quick-setup">Quick setup</a><ol class="subs"><li><a href="#quick-setup--1-get-the-file">1. Get the file</a></li><li><a href="#quick-setup--2-install-it">2. Install it</a></li><li><a href="#quick-setup--3-enable-it">3. Enable it</a></li><li><a href="#quick-setup--4-find-the-panel">4. Find the panel</a></li></ol></li><li><a class="strip start" href="#quick-tutorial">Quick tutorial</a><ol class="subs"><li><a href="#quick-tutorial--before-you-start">Before you start</a></li><li><a href="#quick-tutorial--steps">Steps</a></li><li><a href="#quick-tutorial--if-something-was-skipped">If something was skipped</a></li><li><a href="#quick-tutorial--checking-the-file-in-3ds-max">Checking the file in 3ds Max</a></li><li><a href="#quick-tutorial--next">Next</a></li></ol></li></ol><p class="group">Learn</p><ol><li><a class="strip learn" href="#full-tutorial">Full tutorial</a><ol class="subs"><li><a href="#full-tutorial--1-prepare-your-files">1. Prepare your files</a></li><li><a href="#full-tutorial--2-open-the-panel">2. Open the panel</a></li><li><a href="#full-tutorial--3-choose-the-character">3. Choose the character</a></li><li><a href="#full-tutorial--4-add-the-animations">4. Add the animations</a></li><li><a href="#full-tutorial--5-choose-the-output">5. Choose the output</a></li><li><a href="#full-tutorial--6-check-the-files-optional">6. Check the files (optional)</a></li><li><a href="#full-tutorial--7-merge-and-export">7. Merge and export</a></li><li><a href="#full-tutorial--8-review-the-takes-in-blender">8. Review the takes in Blender</a></li><li><a href="#full-tutorial--9-check-the-file-in-3ds-max">9. Check the file in 3ds Max</a></li><li><a href="#full-tutorial--10-when-files-are-skipped">10. When files are skipped</a></li><li><a href="#full-tutorial--11-advanced-settings">11. Advanced settings</a></li></ol></li><li><a class="strip learn" href="#installation">Installation</a><ol class="subs"><li><a href="#installation--which-file-to-download">Which file to download</a></li><li><a href="#installation--install-the-py-file">Install the .py file</a></li><li><a href="#installation--install-the-extension-zip">Install the extension ZIP</a></li><li><a href="#installation--update">Update</a></li><li><a href="#installation--remove">Remove</a></li><li><a href="#installation--coming-from-version-200-or-201">Coming from version 2.0.0 or 2.0.1</a></li><li><a href="#installation--if-the-fbx-importer-is-missing">If the FBX importer is missing</a></li></ol></li></ol><p class="group">Look up</p><ol><li><a class="strip reference" href="#user-manual">User manual</a><ol class="subs"><li><a href="#user-manual--what-it-does">What it does</a></li><li><a href="#user-manual--the-panel">The panel</a></li><li><a href="#user-manual--the-rules-it-follows">The rules it follows</a></li><li><a href="#user-manual--preparing-your-files">Preparing your files</a></li><li><a href="#user-manual--using-the-merged-file">Using the merged file</a></li><li><a href="#user-manual--faq">FAQ</a></li><li><a href="#user-manual--known-limits">Known limits</a></li></ol></li><li><a class="strip reference" href="#troubleshooting">Troubleshooting</a><ol class="subs"><li><a href="#troubleshooting--messages-about-a-skipped-file">Messages about a skipped file</a></li><li><a href="#troubleshooting--messages-that-stop-the-export">Messages that stop the export</a></li><li><a href="#troubleshooting--warnings">Warnings</a></li><li><a href="#troubleshooting--other-situations">Other situations</a></li><li><a href="#troubleshooting--asking-for-help">Asking for help</a></li></ol></li></ol><p class="group">For developers</p><ol><li><a class="strip developers" href="#technical">Technical documentation</a><ol class="subs"><li><a href="#technical--layout">Layout</a></li><li><a href="#technical--sections-of-addon__init__py">Sections of addon/__init__.py</a></li><li><a href="#technical--the-merge-step-by-step">The merge, step by step</a></li><li><a href="#technical--why-nla-strips">Why NLA strips</a></li><li><a href="#technical--action-slots">Action Slots</a></li><li><a href="#technical--clips-saved-in-another-rest-pose-rebake_action">Clips saved in another rest pose (rebake_action)</a></li><li><a href="#technical--rig-comparison-compare_rigs">Rig comparison (compare_rigs)</a></li><li><a href="#technical--the-fbx-reader">The FBX reader</a></li><li><a href="#technical--data-safety">Data safety</a></li><li><a href="#technical--settings-storage">Settings storage</a></li><li><a href="#technical--build">Build</a></li><li><a href="#technical--documentation-build">Documentation build</a></li><li><a href="#technical--tests">Tests</a></li><li><a href="#technical--releasing">Releasing</a></li></ol></li><li><a class="strip developers" href="#test-results">Test results</a><ol class="subs"><li><a href="#test-results--summary">Summary</a></li><li><a href="#test-results--environment">Environment</a></li><li><a href="#test-results--not-tested">Not tested</a></li><li><a href="#test-results--1-integration-tests">1. Integration tests</a></li><li><a href="#test-results--2-install-checks">2. Install checks</a></li><li><a href="#test-results--3-3ds-max">3. 3ds Max</a></li><li><a href="#test-results--4-the-tihostudio-button">4. The tiho.studio button</a></li><li><a href="#test-results--5-screenshots">5. Screenshots</a></li><li><a href="#test-results--6-offline-manual">6. Offline manual</a></li><li><a href="#test-results--continuous-integration">Continuous integration</a></li></ol></li><li><a class="strip developers" href="#changelog">Changelog</a><ol class="subs"><li><a href="#changelog--210-2026-12-12">2.1.0 - 2026-12-12</a></li><li><a href="#changelog--201">2.0.1</a></li><li><a href="#changelog--200">2.0.0</a></li></ol></li></ol>
+</nav>
+<main>
+<header class="masthead">
+<h1>Game Character All in One</h1>
+<p>One skinned T-pose character and a folder of animation files in, one FBX with one named take per file out. A free Blender add-on by <a href="https://tiho.studio/">tiho.studio</a>.</p>
+<p class="facts"><span>Version 2.1.0</span><span>Blender 5.3 or newer</span><span>Free, GPL-3.0-or-later</span><span><a href="https://github.com/tiho-studio/All-In-One-Anims">Source on GitHub</a></span></p>
+</header>
+<section class="page start" id="page-overview" aria-labelledby="overview">
+<h1 id="overview">Overview</h1>
+<p>Give it one skinned T-pose character FBX and any number of animation FBX files made for the same skeleton. It writes one FBX that contains the character and <strong>one named animation take per file</strong>, ready for 3ds Max or a game engine.</p>
+<p><a class="shot" href="../screenshots/09_export_result.png" target="_blank" rel="noopener"><img alt="The add-on panel in Blender's sidebar after a successful export" src="../screenshots/09_export_result.png" loading="lazy" /></a></p>
+<p><em>The panel in the 3D Viewport sidebar after merging four clips. Real capture, Blender 5.3.</em></p>
+<h2 id="overview--what-you-get">What you get</h2>
+<ul>
+<li><strong>One take per file, named after the file.</strong> <code>Idle.fbx</code> becomes the take <code>Idle</code>. No <code>Take 001</code>, no duplicates, no extra T-pose take.</li>
+<li><strong>Your scene is left alone.</strong> The merge runs in a temporary scene. Nothing in the scene you have open is deleted or changed.</li>
+<li><strong>Problems are reported, not hidden.</strong> Missing files, files without animation, files with several takes, text-format FBX and skeletons that do not match are skipped with a reason. If nothing can be used, no file is written.</li>
+<li><strong>The result is checked.</strong> The written FBX is read back and its takes, skeleton and skin are compared with what was meant to be written before it replaces your output file.</li>
+<li><strong>Made for artists who do not use Blender daily.</strong> Three inputs, one button.</li>
+</ul>
+<p>This is a merging tool, not a retargeter. The animation files must use the same bone names, hierarchy and proportions as the character.</p>
+<h2 id="overview--install">Install</h2>
+<ol>
+<li>Get <code>game_character_all_in_one.py</code>: from the <a href="https://github.com/tiho-studio/All-In-One-Anims/releases">Releases page</a> once a release is published. Until then, download <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/addon/__init__.py"><code>addon/__init__.py</code></a> and rename it to <code>game_character_all_in_one.py</code> (it is the same file), or build it with <code>python scripts/build.py</code>.</li>
+<li>In Blender: <strong>Edit &gt; Preferences &gt; Add-ons</strong>, open the <strong>⌄</strong> menu at the top right, choose <strong>Install from Disk...</strong> and pick the file.</li>
+<li>Tick the checkbox next to <strong>Game Character All in One</strong>.</li>
+</ol>
+<p>With pictures: <a href="#quick-setup">Quick setup</a>. Updating, removing and moving from version 2.0: <a href="#installation">Installation</a>.</p>
+<h2 id="overview--use">Use</h2>
+<ol>
+<li>In the 3D Viewport press <strong>N</strong> and open the <strong>All in One FBX Character</strong> tab.</li>
+<li><strong>1. Character</strong>: choose the skinned T-pose FBX.</li>
+<li><strong>2. Animations</strong>: press <strong>+</strong> and select all your animation FBX files at once.</li>
+<li><strong>3. Output</strong>: choose where to save the merged FBX.</li>
+<li>Press <strong>Merge and Export FBX</strong> and read the <strong>Results</strong>.</li>
+</ol>
+<p>With pictures: <a href="#quick-tutorial">Quick tutorial</a>. Every step and option: <a href="#full-tutorial">Full tutorial</a>.</p>
+<h2 id="overview--documentation">Documentation</h2>
+<p><strong>Offline manual:</strong> every page below, with all screenshots, in one page that works without internet. Open <a href="#overview"><code>docs/manual/index.html</code></a> from a downloaded copy of this repository (<strong>Code &gt; Download ZIP</strong>), or the standalone <code>Game_Character_All_in_One_Manual.html</code> attached to a release.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Start here</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#quick-start">Quick start</a></td>
+<td>Everything on one page, in a minute</td>
+</tr>
+<tr>
+<td><a href="#quick-setup">Quick setup</a></td>
+<td>Install and enable, with pictures</td>
+</tr>
+<tr>
+<td><a href="#quick-tutorial">Quick tutorial</a></td>
+<td>Your first merged file in five minutes</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Learn and look up</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#full-tutorial">Full tutorial</a></td>
+<td>Every step, illustrated, up to checking the file in 3ds Max</td>
+</tr>
+<tr>
+<td><a href="#installation">Installation</a></td>
+<td>Both download types, update, remove, moving from version 2.0</td>
+</tr>
+<tr>
+<td><a href="#user-manual">User manual</a></td>
+<td>Every control, the rules the add-on follows, preparing files, FAQ, limits</td>
+</tr>
+<tr>
+<td><a href="#troubleshooting">Troubleshooting</a></td>
+<td>Each message and what to do about it</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>For developers</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#technical">Technical documentation</a></td>
+<td>How it works inside, building, tests</td>
+</tr>
+<tr>
+<td><a href="#test-results">Test results</a></td>
+<td>What was tested, on what, and what was not</td>
+</tr>
+<tr>
+<td><a href="#changelog">Changelog</a></td>
+<td>Version history</td>
+</tr>
+<tr>
+<td><a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/contributing.md">Contributing</a></td>
+<td>Reporting problems and working on the code</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="overview--what-has-been-tested">What has been tested</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tested</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Blender 5.3.0 on Windows 11</td>
+<td>46 automated integration tests and 20 install checks pass</td>
+</tr>
+<tr>
+<td>Blender 5.3.0 on Linux (CI, no display)</td>
+<td>The same tests and checks pass on every push</td>
+</tr>
+<tr>
+<td>3ds Max 2027, FBX plug-in 2020.3.9</td>
+<td>The import dialog lists one take per source file, with the file names</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not tested yet: Blender versions older than 5.3, macOS and Linux desktops, Unity and Unreal imports, and real Character Creator, AccuRig or Cascadeur files (the tests use a synthetic character made by the test scripts). The full account is in <a href="#test-results">docs/TEST_RESULTS.md</a>.</p>
+<h2 id="overview--privacy">Privacy</h2>
+<p>The add-on reads the FBX files you choose and writes the FBX you ask for. It makes no network requests and collects nothing. The <strong>tiho.studio</strong> button opens <a href="https://tiho.studio/">https://tiho.studio/</a> in your browser, and only when you click it. See <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/security.md">SECURITY.md</a>.</p>
+<h2 id="overview--license-and-credit">License and credit</h2>
+<p>Free of charge, released under the <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/license">GNU General Public License v3.0 or later</a>.</p>
+<p>Made and maintained by <a href="https://tiho.studio/">tiho.studio</a>. Bug reports and requests: <a href="https://github.com/tiho-studio/All-In-One-Anims/issues">GitHub issues</a>.</p>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page start" id="page-quick-start" aria-labelledby="quick-start">
+<h1 id="quick-start">Quick start</h1>
+<p>Everything on one page. Each part links to a page with pictures.</p>
+<h2 id="quick-start--what-it-does">What it does</h2>
+<p>You give it one skinned T-pose character FBX and any number of animation FBX files made for the same skeleton. It writes one FBX with the character and one animation take per file, named after the file. <code>Idle.fbx</code> becomes the take <code>Idle</code>.</p>
+<h2 id="quick-start--what-you-need">What you need</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Blender</td>
+<td>5.3 or newer</td>
+</tr>
+<tr>
+<td>Character</td>
+<td>One FBX with mesh, skin weights and skeleton, in T-pose</td>
+</tr>
+<tr>
+<td>Animations</td>
+<td>One binary FBX per animation, same skeleton, same units, named as the take should be named</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quick-start--set-it-up-once">Set it up (once)</h2>
+<ol>
+<li>Download <code>game_character_all_in_one.py</code>.</li>
+<li>Blender: <strong>Edit &gt; Preferences &gt; Add-ons &gt; ⌄ &gt; Install from Disk...</strong>, pick the file.</li>
+<li>Tick <strong>Game Character All in One</strong>.</li>
+</ol>
+<p>With pictures: <a href="#quick-setup">Quick setup</a>.</p>
+<h2 id="quick-start--use-it">Use it</h2>
+<ol>
+<li>3D Viewport: press <strong>N</strong>, open the <strong>All in One FBX Character</strong> tab.</li>
+<li><strong>1. Character</strong>: choose the T-pose FBX.</li>
+<li><strong>2. Animations</strong>: click <strong>+</strong> and select all animation files.</li>
+<li><strong>3. Output</strong>: keep the suggested name or choose another.</li>
+<li>Click <strong>Merge and Export FBX</strong>, then read <strong>Results</strong>.</li>
+</ol>
+<p>With pictures: <a href="#quick-tutorial">Quick tutorial</a>.</p>
+<h2 id="quick-start--what-you-get">What you get</h2>
+<p><a class="shot" href="../screenshots/09_export_result.png" target="_blank" rel="noopener"><img alt="The Results panel after merging four clips" src="../screenshots/09_export_result.png" loading="lazy" /></a></p>
+<ul>
+<li>The merged FBX at the output path, read back and verified before it was saved there.</li>
+<li>A scene named <strong>All in One Result</strong> to play the takes. <strong>Back to My Scene</strong> returns to your own scene, which was not changed.</li>
+<li>Files that could not be used are listed in <strong>Results</strong> with the reason. See <a href="#troubleshooting">Troubleshooting</a>.</li>
+</ul>
+<h2 id="quick-start--where-to-go-next">Where to go next</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>I want to...</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Install, update or remove the add-on</td>
+<td><a href="#installation">Installation</a></td>
+</tr>
+<tr>
+<td>Learn every step and option</td>
+<td><a href="#full-tutorial">Full tutorial</a></td>
+</tr>
+<tr>
+<td>Look up a control or a rule</td>
+<td><a href="#user-manual">User manual</a></td>
+</tr>
+<tr>
+<td>Understand a message</td>
+<td><a href="#troubleshooting">Troubleshooting</a></td>
+</tr>
+<tr>
+<td>Know how it works inside</td>
+<td><a href="#technical">Technical documentation</a></td>
+</tr>
+<tr>
+<td>See what was tested</td>
+<td><a href="#test-results">Test results</a></td>
+</tr>
+</tbody>
+</table></div>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page start" id="page-quick-setup" aria-labelledby="quick-setup">
+<h1 id="quick-setup">Quick setup</h1>
+<p>Install it in about a minute. Updating, removing and moving from version 2.0 are covered in <a href="#installation">Installation</a>.</p>
+<p><strong>You need</strong> Blender 5.3 or newer. Older versions have not been tested.</p>
+<h2 id="quick-setup--1-get-the-file">1. Get the file</h2>
+<p>Download <code>game_character_all_in_one.py</code> from the <a href="https://github.com/tiho-studio/All-In-One-Anims/releases">Releases page</a>. If no release is published yet, download <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/addon/__init__.py"><code>addon/__init__.py</code></a> and rename it to <code>game_character_all_in_one.py</code>; it is the same file.</p>
+<h2 id="quick-setup--2-install-it">2. Install it</h2>
+<p>In Blender choose <strong>Edit &gt; Preferences</strong>, click <strong>Add-ons</strong>, open the <strong>⌄</strong> menu at the top right and choose <strong>Install from Disk...</strong></p>
+<p><a class="shot" href="../screenshots/01_preferences_install_from_disk.png" target="_blank" rel="noopener"><img alt="Preferences, Add-ons section, with the Install from Disk menu entry" src="../screenshots/01_preferences_install_from_disk.png" loading="lazy" /></a></p>
+<p>Select <code>game_character_all_in_one.py</code> and click <strong>Install Add-on</strong>.</p>
+<p><a class="shot" href="../screenshots/02_select_addon_file.png" target="_blank" rel="noopener"><img alt="Blender's file browser with the add-on file selected" src="../screenshots/02_select_addon_file.png" loading="lazy" /></a></p>
+<h2 id="quick-setup--3-enable-it">3. Enable it</h2>
+<p>Type <code>Game Character</code> in the search box and tick the checkbox next to <strong>Game Character All in One</strong>.</p>
+<p><a class="shot" href="../screenshots/03_addon_enabled_tiho_studio.png" target="_blank" rel="noopener"><img alt="The add-on enabled in Preferences, showing tiho.studio as maintainer and website" src="../screenshots/03_addon_enabled_tiho_studio.png" loading="lazy" /></a></p>
+<h2 id="quick-setup--4-find-the-panel">4. Find the panel</h2>
+<p>Close Preferences. Move the mouse over the 3D Viewport, press <strong>N</strong> and click the <strong>All in One FBX Character</strong> tab on the edge of the sidebar.</p>
+<p><a class="shot" href="../screenshots/04_sidebar_panel.png" target="_blank" rel="noopener"><img alt="The 3D Viewport sidebar with the All in One FBX Character tab open" src="../screenshots/04_sidebar_panel.png" loading="lazy" /></a></p>
+<p>Done. Continue with the <a href="#quick-tutorial">Quick tutorial</a>.</p>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page start" id="page-quick-tutorial" aria-labelledby="quick-tutorial">
+<h1 id="quick-tutorial">Quick tutorial</h1>
+<p>Your first merged file in about five minutes. For every option and more explanation, see the <a href="#full-tutorial">full tutorial</a>.</p>
+<h2 id="quick-tutorial--before-you-start">Before you start</h2>
+<p>You need:</p>
+<ul>
+<li>one FBX with your character in T-pose, <strong>with</strong> its mesh and skin weights;</li>
+<li>one FBX per animation, exported from the <strong>same skeleton</strong>. These do not need a mesh;</li>
+<li>the add-on installed (<a href="#quick-setup">Quick setup</a>).</li>
+</ul>
+<p>Name each animation file the way you want its take to be called. <code>Sailor_Run.fbx</code> becomes the take <code>Sailor_Run</code>.</p>
+<h2 id="quick-tutorial--steps">Steps</h2>
+<ol>
+<li>In Blender's 3D Viewport press <strong>N</strong>, then click the <strong>All in One FBX Character</strong> tab.</li>
+</ol>
+<p><a class="shot" href="../screenshots/04_sidebar_panel.png" target="_blank" rel="noopener"><img alt="The empty panel in the 3D Viewport sidebar" src="../screenshots/04_sidebar_panel.png" loading="lazy" /></a></p>
+<ol start="2">
+<li>Under <strong>1. Character</strong>, click the folder icon and choose the T-pose FBX.</li>
+<li>Under <strong>2. Animations</strong>, click <strong>+</strong>. Select all your animation files (click the first, Shift-click the last) and confirm.</li>
+</ol>
+<p><a class="shot" href="../screenshots/05_select_animation_files.png" target="_blank" rel="noopener"><img alt="File browser with four animation files selected" src="../screenshots/05_select_animation_files.png" loading="lazy" /></a></p>
+<ol start="4">
+<li>Under <strong>3. Output</strong>, check the suggested file name or choose your own.</li>
+</ol>
+<p><a class="shot" href="../screenshots/06_inputs_and_output.png" target="_blank" rel="noopener"><img alt="The panel with the character, four animations and the output path filled in" src="../screenshots/06_inputs_and_output.png" loading="lazy" /></a></p>
+<ol start="5">
+<li>
+<p>Click <strong>Merge and Export FBX</strong>.</p>
+</li>
+<li>
+<p>Read <strong>Results</strong>. A check mark and <code>Exported 4 take(s), skipped 0.</code> means the file is written and was verified.</p>
+</li>
+</ol>
+<p><a class="shot" href="../screenshots/09_export_result.png" target="_blank" rel="noopener"><img alt="The Results panel listing four exported takes" src="../screenshots/09_export_result.png" loading="lazy" /></a></p>
+<p>That is all. Your merged FBX is at the output path. Blender now shows the merged character in a scene named <strong>All in One Result</strong> so you can play the takes. Click <strong>Back to My Scene</strong> to return to what you had open.</p>
+<h2 id="quick-tutorial--if-something-was-skipped">If something was skipped</h2>
+<p>A warning triangle in <strong>Results</strong> means at least one file was left out. Each skipped file is listed with its reason, and the rest are still exported. <a href="#troubleshooting">Troubleshooting</a> explains every message.</p>
+<h2 id="quick-tutorial--checking-the-file-in-3ds-max">Checking the file in 3ds Max</h2>
+<p><strong>File &gt; Import &gt; Import</strong>, choose the merged FBX and open <strong>Animation &gt; Extra Options &gt; Animation Take</strong> in the import dialog. Every take is listed there by name.</p>
+<p><a class="shot" href="../screenshots/14_3ds_max_animation_take_list.png" target="_blank" rel="noopener"><img alt="The 3ds Max FBX import dialog with the Animation Take list open" src="../screenshots/14_3ds_max_animation_take_list.png" loading="lazy" /></a></p>
+<p><em>3ds Max 2027. The four takes of the merged file, plus the dialog's own "No animation" entry.</em></p>
+<h2 id="quick-tutorial--next">Next</h2>
+<ul>
+<li><a href="#full-tutorial">Full tutorial</a>: every step, including adding a whole folder, checking files first and the advanced settings.</li>
+<li><a href="#user-manual">User manual</a>: every control and every rule the add-on follows.</li>
+</ul>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page learn" id="page-full-tutorial" aria-labelledby="full-tutorial">
+<h1 id="full-tutorial">Full tutorial</h1>
+<p>This tutorial goes from exported files to a merged FBX checked in 3ds Max. You do not need to know Blender. Every screenshot is a real capture of version 2.1.0 in Blender 5.3 (and one of 3ds Max 2027), made with a small box character that the test scripts generate.</p>
+<p>Contents: <a href="#full-tutorial--1-prepare-your-files">1. Prepare your files</a> · <a href="#full-tutorial--2-open-the-panel">2. Open the panel</a> · <a href="#full-tutorial--3-choose-the-character">3. Choose the character</a> · <a href="#full-tutorial--4-add-the-animations">4. Add the animations</a> · <a href="#full-tutorial--5-choose-the-output">5. Choose the output</a> · <a href="#full-tutorial--6-check-the-files-optional">6. Check the files</a> · <a href="#full-tutorial--7-merge-and-export">7. Merge and export</a> · <a href="#full-tutorial--8-review-the-takes-in-blender">8. Review in Blender</a> · <a href="#full-tutorial--9-check-the-file-in-3ds-max">9. Check in 3ds Max</a> · <a href="#full-tutorial--10-when-files-are-skipped">10. When files are skipped</a> · <a href="#full-tutorial--11-advanced-settings">11. Advanced settings</a></p>
+<h2 id="full-tutorial--1-prepare-your-files">1. Prepare your files</h2>
+<p><strong>The character.</strong> Export your character from Character Creator or AccuRig as an FBX that contains the mesh, the skin weights and the skeleton, standing in T-pose. Keep this file. The add-on only reads it.</p>
+<p><strong>The animations.</strong> From Cascadeur (or any other tool), export each animation to its own FBX, using the same skeleton as the character. A mesh is not needed in these files.</p>
+<ul>
+<li><strong>One animation per file.</strong> A file that holds several takes is skipped, because only one take can be named after the file.</li>
+<li><strong>The file name becomes the take name.</strong> <code>Sailor_Attack_UpSwing.fbx</code> gives the take <code>Sailor_Attack_UpSwing</code>. Rename files before merging rather than takes afterwards.</li>
+<li><strong>Binary FBX.</strong> Text (ASCII) FBX cannot be read by Blender's importer.</li>
+<li><strong>Same units as the character.</strong> If the character was exported in centimetres, export the animations in centimetres too.</li>
+<li><strong>Any frame rate.</strong> The first usable clip sets the frame rate of the merged file. Clips with another frame rate are resampled and keep their length in seconds.</li>
+</ul>
+<p>A layout like this works well:</p>
+<pre><code class="language-text">MyCharacter/
+    Character_Tpose.fbx
+    Animations/
+        Idle.fbx
+        Jump.fbx
+        Run_InPlace.fbx
+        Walk_RootMotion.fbx
+</code></pre>
+<h2 id="full-tutorial--2-open-the-panel">2. Open the panel</h2>
+<ol>
+<li>Start Blender. You can leave the default scene as it is; the add-on does not touch it.</li>
+<li>Move the mouse over the 3D Viewport and press <strong>N</strong>. A sidebar opens on the right.</li>
+<li>Click the <strong>All in One FBX Character</strong> tab on the edge of the sidebar.</li>
+</ol>
+<p><a class="shot" href="../screenshots/04_sidebar_panel.png" target="_blank" rel="noopener"><img alt="The 3D Viewport sidebar with the All in One FBX Character tab open" src="../screenshots/04_sidebar_panel.png" loading="lazy" /></a></p>
+<p><em>The panel. The </em><em>tiho.studio</em><em> button at the top opens https://tiho.studio/ in your browser when you click it. Nothing opens by itself.</em></p>
+<p>Tip: drag the left edge of the sidebar to make it wider. Long messages wrap to the width you give it.</p>
+<h2 id="full-tutorial--3-choose-the-character">3. Choose the character</h2>
+<p>Under <strong>1. Character</strong>, click the folder icon at the right of the field and choose your T-pose FBX. You can also paste a path into the field.</p>
+<p>The <strong>3. Output</strong> field fills in automatically with a name next to the character (<code>Character_Tpose_All_Animations.fbx</code>). You can change it in step 5.</p>
+<h2 id="full-tutorial--4-add-the-animations">4. Add the animations</h2>
+<p>There are three ways. Use whichever suits you; you can mix them.</p>
+<p><strong>Select files (the + button).</strong> Click <strong>+</strong> next to the list. In the file browser, click the first file, Shift-click the last (or Ctrl-click to pick individual files), then click <strong>Add Animation Files</strong>.</p>
+<p><a class="shot" href="../screenshots/05_select_animation_files.png" target="_blank" rel="noopener"><img alt="File browser with four animation files selected" src="../screenshots/05_select_animation_files.png" loading="lazy" /></a></p>
+<p><em>Four files selected at once.</em></p>
+<p><strong>Add a whole folder (the folder button).</strong> Click the folder button under <strong>+</strong>, go into the folder that holds the animations and click <strong>Add This Folder</strong>. Every <code>.fbx</code> in that folder is added, in alphabetical order. Sub-folders are not searched, and the character file is left out if it is in the same folder.</p>
+<p><a class="shot" href="../screenshots/07_add_folder.png" target="_blank" rel="noopener"><img alt="File browser opened by the folder button, inside the Animations folder" src="../screenshots/07_add_folder.png" loading="lazy" /></a></p>
+<p><em>Adding every FBX of a folder.</em></p>
+<p><strong>Type a path.</strong> Open the <strong>⌄</strong> menu next to the list and choose <strong>Add Empty Row (Type a Path)</strong>, then type or paste the path into the field under the list.</p>
+<p>The list controls:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>+</strong></td>
+<td>Browse for one or more animation files.</td>
+</tr>
+<tr>
+<td>Folder</td>
+<td>Add every FBX in a folder.</td>
+</tr>
+<tr>
+<td><strong>−</strong></td>
+<td>Remove the selected row. The file on disk is not deleted.</td>
+</tr>
+<tr>
+<td><strong>⌄</strong></td>
+<td>More tools: add an empty row, remove rows whose file is missing, clear the list.</td>
+</tr>
+<tr>
+<td>Field under the list</td>
+<td>The path of the selected row. You can edit it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A file can only be in the list once. Adding it again does nothing. A row whose file cannot be found is marked <strong>(missing)</strong>.</p>
+<h2 id="full-tutorial--5-choose-the-output">5. Choose the output</h2>
+<p>Under <strong>3. Output</strong>, click the folder icon and choose a folder and file name, or edit the suggested one. The name must end in <code>.fbx</code> and must not be one of your input files.</p>
+<p><a class="shot" href="../screenshots/06_inputs_and_output.png" target="_blank" rel="noopener"><img alt="The panel with the character, four animations and the output path filled in" src="../screenshots/06_inputs_and_output.png" loading="lazy" /></a></p>
+<p><em>Everything filled in and ready.</em></p>
+<h2 id="full-tutorial--6-check-the-files-optional">6. Check the files (optional)</h2>
+<p>Click <strong>Check Files</strong>. Nothing is imported or written. The add-on reads the files and lists, for each animation, its length, frame rate and the take name it will get. Problems that can be seen from the files alone are reported here.</p>
+<p><a class="shot" href="../screenshots/08_check_files.png" target="_blank" rel="noopener"><img alt="The Results panel after Check Files, listing each clip with length, frame rate and take name" src="../screenshots/08_check_files.png" loading="lazy" /></a></p>
+<p><em>Check Files: four clips ready. Whether each skeleton matches the character is checked during the merge itself.</em></p>
+<h2 id="full-tutorial--7-merge-and-export">7. Merge and export</h2>
+<p>Click <strong>Merge and Export FBX</strong>. Blender is busy for a moment; with many or long clips this can take a while.</p>
+<p>If the output file already exists, Blender asks first. Click <strong>Replace</strong> to continue or <strong>Cancel</strong> to keep the existing file.</p>
+<p><a class="shot" href="../screenshots/12_confirm_overwrite.png" target="_blank" rel="noopener"><img alt="Blender asking whether to replace the existing output file" src="../screenshots/12_confirm_overwrite.png" loading="lazy" /></a></p>
+<p><em>An existing file is only replaced after you confirm.</em></p>
+<p>When it finishes, read <strong>Results</strong>:</p>
+<p><a class="shot" href="../screenshots/09_export_result.png" target="_blank" rel="noopener"><img alt="The Results panel listing four exported takes" src="../screenshots/09_export_result.png" loading="lazy" /></a></p>
+<p><em><code>Exported 4 take(s), skipped 0.</code> Each take is listed with its length. The last check mark lines confirm that the written file was read back and verified.</em></p>
+<p>What the icons mean:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Icon</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check mark</td>
+<td>Done and correct.</td>
+</tr>
+<tr>
+<td>Dot</td>
+<td>Information.</td>
+</tr>
+<tr>
+<td>Triangle</td>
+<td>A warning. Something was skipped or adjusted; the export still happened.</td>
+</tr>
+<tr>
+<td>Cross</td>
+<td>An error. No file was written.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Copy Report</strong> puts the full text on the clipboard, which is handy when asking for help. <strong>Open Folder</strong> opens the folder that holds the merged file.</p>
+<p>Your output file is only replaced once the new file has passed verification. If anything fails, the previous file is still there, untouched.</p>
+<h2 id="full-tutorial--8-review-the-takes-in-blender">8. Review the takes in Blender</h2>
+<p>After a successful export Blender shows a scene named <strong>All in One Result</strong> with the merged character. Your own scene still exists, unchanged. Click <strong>Back to My Scene</strong> in the panel to return to it.</p>
+<p>To see the takes, open the <strong>Animation</strong> workspace (the tab at the top of the window) and switch the bottom editor to <strong>Nonlinear Animation</strong>:</p>
+<p><a class="shot" href="../screenshots/10_review_nla_takes.png" target="_blank" rel="noopener"><img alt="The NLA editor with one track holding four named strips, and the character posed mid-walk" src="../screenshots/10_review_nla_takes.png" loading="lazy" /></a></p>
+<p><em>One track, </em><em>All Imported Animations</em><em>, with one strip per take. Press Space to play them one after another.</em></p>
+<p>The clips sit one after another on the timeline with a small gap, so you can play through them. That layout is only for review. In the FBX each take starts at zero and has its own length.</p>
+<p>The review scene is replaced the next time you export. If you do not want it, turn off <strong>Keep Result for Review</strong> in <strong>Advanced Settings</strong>.</p>
+<h2 id="full-tutorial--9-check-the-file-in-3ds-max">9. Check the file in 3ds Max</h2>
+<ol>
+<li>In 3ds Max choose <strong>File &gt; Import &gt; Import</strong> and select the merged FBX.</li>
+<li>In the FBX import dialog, make sure <strong>Animation</strong> is ticked and open <strong>Extra Options</strong>.</li>
+<li>Open the <strong>Animation Take</strong> list.</li>
+</ol>
+<p><a class="shot" href="../screenshots/14_3ds_max_animation_take_list.png" target="_blank" rel="noopener"><img alt="The 3ds Max FBX import dialog with the Animation Take list open" src="../screenshots/14_3ds_max_animation_take_list.png" loading="lazy" /></a></p>
+<p><em>3ds Max 2027, FBX plug-in 2020.3.9: Idle, Jump, Run_InPlace and Walk_RootMotion. "No animation" is the dialog's own entry.</em></p>
+<ol start="4">
+<li>Choose the take you want and click <strong>OK</strong>. 3ds Max imports one take per import. To bring in another take onto the same character, import again with <strong>File content</strong> set to <strong>Add and update animation</strong> and choose the next take.</li>
+</ol>
+<p>Do not judge the file by Windows 3D Viewer. Its animation menu shows the viewer's own effects, not the takes in your FBX.</p>
+<h2 id="full-tutorial--10-when-files-are-skipped">10. When files are skipped</h2>
+<p>If a file cannot be used it is left out and the reason is shown. The other files are still merged.</p>
+<p><a class="shot" href="../screenshots/11_skipped_files_report.png" target="_blank" rel="noopener"><img alt="The Results panel listing six skipped files, each with its reason" src="../screenshots/11_skipped_files_report.png" loading="lazy" /></a></p>
+<p><em>One clip exported, six skipped: a file with no animation, a file with two takes, a different skeleton, a text-format FBX, a missing file and a file exported at another scale.</em></p>
+<p>Fix the cause and export again, or remove the row. If no file at all can be used, nothing is written and <strong>Results</strong> shows an error. Each message is explained in <a href="#troubleshooting">Troubleshooting</a>.</p>
+<h2 id="full-tutorial--11-advanced-settings">11. Advanced settings</h2>
+<p>Click <strong>Advanced Settings</strong> in the panel to open it. The defaults suit most characters.</p>
+<p><a class="shot" href="../screenshots/13_advanced_settings.png" target="_blank" rel="noopener"><img alt="The Advanced Settings section of the panel" src="../screenshots/13_advanced_settings.png" loading="lazy" /></a></p>
+<p><em>Advanced Settings, with the defaults.</em></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skip Incompatible Clips</td>
+<td>On</td>
+<td>Leaves out a clip whose skeleton does not match the character. Turn it off to merge such a clip anyway; you get a warning and the motion may be wrong.</td>
+</tr>
+<tr>
+<td>Clips with a different frame rate</td>
+<td>Resample</td>
+<td><strong>Resample</strong> keeps the clip's length in seconds. <strong>Skip</strong> leaves the clip out.</td>
+</tr>
+<tr>
+<td>Key All Bones</td>
+<td>On</td>
+<td>Writes keys for every bone in every take, including bones that do not move. Recommended for 3ds Max and game engines.</td>
+</tr>
+<tr>
+<td>Add Leaf Bones</td>
+<td>Off</td>
+<td>Adds an extra end bone to each chain. Leave off for game characters.</td>
+</tr>
+<tr>
+<td>Keep Result for Review</td>
+<td>On</td>
+<td>Keeps the merged character in the <strong>All in One Result</strong> scene.</td>
+</tr>
+<tr>
+<td>Preview Gap</td>
+<td>8</td>
+<td>Empty frames between clips on the review timeline. It does not change the exported takes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>There is one export mode: one take per clip. There is no switch that could produce duplicate takes.</p>
+<p>More detail on every control and rule is in the <a href="#user-manual">user manual</a>.</p>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page learn" id="page-installation" aria-labelledby="installation">
+<h1 id="installation">Installation</h1>
+<p><strong>Requirements:</strong> Blender 5.3 or newer. Blender's own FBX add-on must be enabled, which it is by default. Older Blender versions have not been tested.</p>
+<h2 id="installation--which-file-to-download">Which file to download</h2>
+<p>Both files hold the same add-on. Pick one. They are attached to each release on the <a href="https://github.com/tiho-studio/All-In-One-Anims/releases">Releases page</a>. If no release is published yet, download <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/addon/__init__.py"><code>addon/__init__.py</code></a> and rename it to <code>game_character_all_in_one.py</code>; it is the same file.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>game_character_all_in_one.py</code></td>
+<td>You want the simplest install. This is the usual choice.</td>
+</tr>
+<tr>
+<td><code>game_character_all_in_one-2.1.0.zip</code></td>
+<td>You prefer Blender's extension system (<strong>Get Extensions</strong>). Do not unzip it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not install both. Two copies cannot be enabled at the same time; the second one refuses to load and tells you why.</p>
+<h2 id="installation--install-the-py-file">Install the .py file</h2>
+<ol>
+<li>Open Blender and choose <strong>Edit &gt; Preferences</strong>.</li>
+<li>Click <strong>Add-ons</strong> on the left.</li>
+<li>Click the <strong>⌄</strong> button at the top right and choose <strong>Install from Disk...</strong></li>
+</ol>
+<p><a class="shot" href="../screenshots/01_preferences_install_from_disk.png" target="_blank" rel="noopener"><img alt="Preferences, Add-ons section, with the Install from Disk menu entry" src="../screenshots/01_preferences_install_from_disk.png" loading="lazy" /></a></p>
+<p><em>Preferences &gt; Add-ons &gt; Install from Disk.</em></p>
+<ol start="4">
+<li>Select <code>game_character_all_in_one.py</code> and click <strong>Install Add-on</strong>.</li>
+</ol>
+<p><a class="shot" href="../screenshots/02_select_addon_file.png" target="_blank" rel="noopener"><img alt="Blender's file browser with the add-on file selected" src="../screenshots/02_select_addon_file.png" loading="lazy" /></a></p>
+<p><em>Selecting the downloaded file.</em></p>
+<ol start="5">
+<li>Type <code>Game Character</code> in the search box and tick the checkbox next to <strong>Game Character All in One</strong>.</li>
+</ol>
+<p><a class="shot" href="../screenshots/03_addon_enabled_tiho_studio.png" target="_blank" rel="noopener"><img alt="The add-on enabled in Preferences, showing tiho.studio as maintainer and website" src="../screenshots/03_addon_enabled_tiho_studio.png" loading="lazy" /></a></p>
+<p><em>The add-on enabled. Preferences shows the maintainer, tiho.studio, and a link to the website.</em></p>
+<ol start="6">
+<li>Close Preferences. In the 3D Viewport press <strong>N</strong> and click the <strong>All in One FBX Character</strong> tab.</li>
+</ol>
+<p><a class="shot" href="../screenshots/04_sidebar_panel.png" target="_blank" rel="noopener"><img alt="The 3D Viewport sidebar with the All in One FBX Character tab open" src="../screenshots/04_sidebar_panel.png" loading="lazy" /></a></p>
+<p><em>The panel, before any file is chosen.</em></p>
+<h2 id="installation--install-the-extension-zip">Install the extension ZIP</h2>
+<ol>
+<li><strong>Edit &gt; Preferences &gt; Get Extensions</strong>.</li>
+<li>Click the <strong>⌄</strong> button at the top right and choose <strong>Install from Disk...</strong></li>
+<li>Select <code>game_character_all_in_one-2.1.0.zip</code>. It is enabled when the install finishes.</li>
+</ol>
+<h2 id="installation--update">Update</h2>
+<p>Install the new file the same way. Blender replaces the old one. Then restart Blender so the new code is the only one in memory.</p>
+<h2 id="installation--remove">Remove</h2>
+<p><strong>Edit &gt; Preferences &gt; Add-ons</strong>, search for <code>Game Character</code>, open the entry with the arrow on its left and click <strong>Uninstall</strong>. Extensions are removed from <strong>Get Extensions</strong> in the same way.</p>
+<h2 id="installation--coming-from-version-200-or-201">Coming from version 2.0.0 or 2.0.1</h2>
+<p>The old file was named <code>Game_Character_All_in_One_v2_0_1.py</code>. Because the name contained the version, Blender treats it as a different add-on.</p>
+<ol>
+<li>In <strong>Preferences &gt; Add-ons</strong>, find the old <strong>Game Character All in One</strong> and click <strong>Uninstall</strong>.</li>
+<li>Restart Blender.</li>
+<li>Install <code>game_character_all_in_one.py</code> as described above.</li>
+</ol>
+<p>The file name no longer changes between versions, so later updates replace the add-on in place.</p>
+<p>Paths you had entered in a saved <code>.blend</code> file (character, animation list, output) are kept. These old options no longer exist:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option in 2.0</th>
+<th>In 2.1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clear Scene Before Import</td>
+<td>Removed. The merge runs in a temporary scene, so nothing needs clearing and nothing of yours is deleted.</td>
+</tr>
+<tr>
+<td>Delete Imported Animation Rigs</td>
+<td>Always done.</td>
+</tr>
+<tr>
+<td>Export Character Objects Only</td>
+<td>Always done.</td>
+</tr>
+<tr>
+<td>Skip Animations with Unmatched Bones</td>
+<td>Now <strong>Skip Incompatible Clips</strong>, which checks more than bone names.</td>
+</tr>
+<tr>
+<td>Force Start/End Keying</td>
+<td>Always on.</td>
+</tr>
+<tr>
+<td>Keep Actions Saved</td>
+<td>Replaced by <strong>Keep Result for Review</strong>.</td>
+</tr>
+<tr>
+<td>Bake Sampling Step</td>
+<td>Fixed at one sample per frame.</td>
+</tr>
+<tr>
+<td>Print Log to Console</td>
+<td>Replaced by the <strong>Results</strong> panel and <strong>Copy Report</strong>. The log is still printed to the console.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Clips with a different frame rate used to be skipped. They are now resampled unless you choose otherwise in <strong>Advanced Settings</strong>.</p>
+<h2 id="installation--if-the-fbx-importer-is-missing">If the FBX importer is missing</h2>
+<p>The add-on uses Blender's own FBX importer and exporter. If Blender reports that they are not available, open <strong>Preferences &gt; Add-ons</strong>, search for <code>FBX</code> and enable <strong>FBX format</strong>.</p>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page reference" id="page-user-manual" aria-labelledby="user-manual">
+<h1 id="user-manual">User manual</h1>
+<p><strong>Game Character All in One</strong> 2.1.0, a free Blender add-on by <a href="https://tiho.studio/">tiho.studio</a>.</p>
+<p>Blender sidebar tab: <strong>All in One FBX Character</strong>. Panel: <strong>Game Character All in One</strong>.</p>
+<p>New here? Start with the <a href="#quick-start">quick start</a>, the <a href="#quick-tutorial">quick tutorial</a> or the <a href="#full-tutorial">full tutorial</a>. This manual is the reference.</p>
+<p>Contents: <a href="#user-manual--what-it-does">What it does</a> · <a href="#user-manual--the-panel">The panel</a> · <a href="#user-manual--the-rules-it-follows">The rules it follows</a> · <a href="#user-manual--preparing-your-files">Preparing your files</a> · <a href="#user-manual--using-the-merged-file">Using the merged file</a> · <a href="#user-manual--faq">FAQ</a> · <a href="#user-manual--known-limits">Known limits</a></p>
+<h2 id="user-manual--what-it-does">What it does</h2>
+<p>Input:</p>
+<ul>
+<li>one <strong>character FBX</strong>: mesh, skin weights and skeleton, in T-pose;</li>
+<li>any number of <strong>animation FBX files</strong> for the same skeleton.</li>
+</ul>
+<p>Output: one FBX with the character's mesh, skin, skeleton and materials, plus one animation take for each animation file that could be used. Each take is named after its file.</p>
+<p>It is a merging tool, not a retargeter. It does not rename bones or adapt motion to a different skeleton.</p>
+<h2 id="user-manual--the-panel">The panel</h2>
+<p><a class="shot" href="../screenshots/13_advanced_settings.png" target="_blank" rel="noopener"><img alt="The panel with every section visible" src="../screenshots/13_advanced_settings.png" loading="lazy" /></a></p>
+<p><em>The whole panel, with Advanced Settings open.</em></p>
+<h3 id="user-manual--credit-row">Credit row</h3>
+<p><strong>tiho.studio</strong> opens <a href="https://tiho.studio/">https://tiho.studio/</a> in your browser when you click it. The add-on never opens it by itself. Next to it is the version number.</p>
+<h3 id="user-manual--1-character">1. Character</h3>
+<p>The skinned T-pose FBX. It is only read, never changed. Choosing it fills in <strong>3. Output</strong> with a suggested name if that field is empty.</p>
+<h3 id="user-manual--2-animations">2. Animations</h3>
+<p>The list of animation files. The number in the heading counts the rows that have a path.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>+</strong></td>
+<td>Opens the file browser. Select one or many files and confirm.</td>
+</tr>
+<tr>
+<td>Folder</td>
+<td>Adds every <code>.fbx</code> in the folder you choose, alphabetically. Sub-folders are not searched. The character file is left out.</td>
+</tr>
+<tr>
+<td><strong>−</strong></td>
+<td>Removes the selected row. Files on disk are never deleted.</td>
+</tr>
+<tr>
+<td><strong>⌄</strong> &gt; Add Empty Row (Type a Path)</td>
+<td>Adds a row you fill in by typing or pasting a path in the field under the list.</td>
+</tr>
+<tr>
+<td><strong>⌄</strong> &gt; Remove Missing and Empty Rows</td>
+<td>Removes rows whose file no longer exists and rows without a path.</td>
+</tr>
+<tr>
+<td><strong>⌄</strong> &gt; Clear Animation List</td>
+<td>Removes every row.</td>
+</tr>
+<tr>
+<td>Field under the list</td>
+<td>Shows and edits the path of the selected row.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A row marked <strong>(missing)</strong> points to a file that cannot be found.</p>
+<h3 id="user-manual--3-output">3. Output</h3>
+<p>Where the merged FBX is saved. It must end in <code>.fbx</code> and must not be the character or one of the animation files.</p>
+<h3 id="user-manual--check-files">Check Files</h3>
+<p>Reads every file and reports what it finds, without importing or writing anything: length, frame rate and take name of each clip, and any problem that can be seen from the file alone.</p>
+<h3 id="user-manual--merge-and-export-fbx">Merge and Export FBX</h3>
+<p>Does the merge. If the output file exists you are asked before it is replaced.</p>
+<h3 id="user-manual--advanced-settings">Advanced Settings</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skip Incompatible Clips</td>
+<td>On</td>
+<td>Leaves out clips whose skeleton does not match the character (see <a href="#user-manual--skeleton-check">Skeleton check</a>). Off: such clips are merged with a warning.</td>
+</tr>
+<tr>
+<td>Clips with a different frame rate</td>
+<td>Resample</td>
+<td>What happens to a clip whose frame rate differs from the output's.</td>
+</tr>
+<tr>
+<td>Key All Bones</td>
+<td>On</td>
+<td>Keys on every bone in every take.</td>
+</tr>
+<tr>
+<td>Add Leaf Bones</td>
+<td>Off</td>
+<td>Adds an end bone to every chain.</td>
+</tr>
+<tr>
+<td>Keep Result for Review</td>
+<td>On</td>
+<td>Keeps the merged character in the <strong>All in One Result</strong> scene.</td>
+</tr>
+<tr>
+<td>Preview Gap</td>
+<td>8</td>
+<td>Frames between clips in the review scene only.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="user-manual--results">Results</h3>
+<p>The outcome of the last check or export. Problems are listed first. <strong>Copy Report</strong> copies the full text. <strong>Open Folder</strong> opens the folder of the merged file. The same text is printed to Blender's console (<strong>Window &gt; Toggle System Console</strong> on Windows).</p>
+<h2 id="user-manual--the-rules-it-follows">The rules it follows</h2>
+<p>The add-on behaves the same way every time. These are its rules.</p>
+<h3 id="user-manual--take-names">Take names</h3>
+<ul>
+<li>A take is named after its source file, without <code>.fbx</code>.</li>
+<li>If two files have the same name (for example <code>A/Idle.fbx</code> and <code>B/Idle.fbx</code>; upper and lower case count as the same), the first one in the list keeps the name and later ones get <code>_02</code>, <code>_03</code> and so on. A warning tells you.</li>
+<li>Names longer than 63 bytes are shortened to fit, with a warning. Plain letters and digits are one byte each; accented and non-Latin characters are more.</li>
+<li>Spaces and non-English characters in names are kept.</li>
+</ul>
+<h3 id="user-manual--which-files-are-used">Which files are used</h3>
+<p>A file is skipped, with its reason shown, when:</p>
+<ul>
+<li>it cannot be found, is empty or damaged, or is not an FBX;</li>
+<li>it is a text (ASCII) FBX, or older than FBX 7.1;</li>
+<li>it contains no animation keys, or no skeleton;</li>
+<li>it contains more than one take;</li>
+<li>it is the character file itself;</li>
+<li>its skeleton does not match the character and <strong>Skip Incompatible Clips</strong> is on.</li>
+</ul>
+<p>A file listed twice is used once. Empty rows are ignored.</p>
+<p>If no file can be used, nothing is exported and no file is written.</p>
+<h3 id="user-manual--skeleton-check">Skeleton check</h3>
+<p>A clip matches the character when:</p>
+<ul>
+<li>every bone it animates exists on the character, under the same name;</li>
+<li>bones with the same name have the same parent;</li>
+<li>the skeletons have the same scale and the same up-axis;</li>
+<li>the bones are the same distance from their parents (the same proportions). One bone held away from its rest position, such as lowered hips in a sitting clip, is accepted with a warning. Bones whose position is animated, such as the hips or a root-motion bone, are not judged this way.</li>
+</ul>
+<p>Bones that exist on the character but not in the clip are fine. They stay in their rest position.</p>
+<h3 id="user-manual--clips-saved-in-a-different-pose">Clips saved in a different pose</h3>
+<p>An animation-only FBX has no bind pose. Blender therefore treats the pose the file was saved in, usually its first frame, as its rest pose. Copying such an animation onto the character directly would bend every bone by the difference.</p>
+<p>The add-on detects this and rebuilds the clip from the absolute position and rotation of every bone, so the motion comes out the same as in the source file. <strong>Results</strong> says <code>the motion was rebuilt on the character's rest pose</code> for those clips. You do not need to do anything.</p>
+<h3 id="user-manual--frame-rate">Frame rate</h3>
+<ul>
+<li>The first clip that is used sets the frame rate of the merged file.</li>
+<li>A clip with another frame rate is resampled: it keeps its length in seconds and is sampled at the output frame rate. A warning tells you. Choose <strong>Skip</strong> in Advanced Settings to leave such clips out instead.</li>
+<li>The frame rate of the scene you have open in Blender plays no part and is not changed.</li>
+</ul>
+<h3 id="user-manual--length-and-timing">Length and timing</h3>
+<ul>
+<li>Each take starts at time zero and is as long as the keyed part of its clip. Empty time before the first key is not kept.</li>
+<li>Each clip plays exactly once. Nothing is looped or repeated.</li>
+<li>Motion is sampled once per frame.</li>
+</ul>
+<h3 id="user-manual--root-motion">Root motion</h3>
+<p>Movement on a root bone, or on the skeleton object itself, is carried over as it is. A clip that travels in its source file travels in the take; a clip that stays in place stays in place.</p>
+<h3 id="user-manual--your-scene-and-files">Your scene and files</h3>
+<ul>
+<li>The merge runs in a temporary scene. The scene you have open, its objects and your animations are not changed or deleted.</li>
+<li>Input files are only read.</li>
+<li>The output is first written to a temporary file next to it (<code>name.gcaio_tmp.fbx</code>), read back and verified. Only then does it replace the output path. If anything fails, the temporary file is removed and an existing output file is left as it was.</li>
+<li>An existing output file is replaced only after you confirm.</li>
+<li>With <strong>Keep Result for Review</strong> on, the merged character stays in a scene named <strong>All in One Result</strong>. That scene and its contents are replaced at the next export. Do not build your own work in it.</li>
+</ul>
+<h3 id="user-manual--verification">Verification</h3>
+<p>After writing, the add-on reads the file back and checks that:</p>
+<ul>
+<li>the takes in the file are exactly the accepted clips, by name, with no duplicates and no extras;</li>
+<li>every take contains animation curves;</li>
+<li>every take has the expected length;</li>
+<li>the skeleton and the skinned meshes are all present.</li>
+</ul>
+<p>If a check fails, the file is discarded and <strong>Results</strong> shows an error.</p>
+<h2 id="user-manual--preparing-your-files">Preparing your files</h2>
+<h3 id="user-manual--character-character-creator-accurig">Character (Character Creator, AccuRig)</h3>
+<ul>
+<li>Export an FBX with the mesh, skin weights and skeleton.</li>
+<li>Use the T-pose or the bind pose.</li>
+<li>Keep the skeleton exactly as the one you animate on. Do not rename or remove bones after exporting animations.</li>
+</ul>
+<h3 id="user-manual--animations-cascadeur-and-others">Animations (Cascadeur and others)</h3>
+<ul>
+<li>Animate on the same skeleton you exported as the character.</li>
+<li>Export each animation to its own FBX. Give the file the name the take should have.</li>
+<li>Export binary FBX with baked keys on the bones. Controllers, constraints and other rig logic are not transferred; only the resulting bone motion is.</li>
+<li>Use the same units as for the character.</li>
+<li>Put root motion on the root bone if your target application expects it there.</li>
+<li>The clip does not have to start in T-pose.</li>
+</ul>
+<h3 id="user-manual--checklist">Checklist</h3>
+<ul>
+<li>[ ] One character FBX with mesh and skin.</li>
+<li>[ ] One FBX per animation, named as the take should be named.</li>
+<li>[ ] Same skeleton, same units.</li>
+<li>[ ] Binary FBX.</li>
+</ul>
+<h2 id="user-manual--using-the-merged-file">Using the merged file</h2>
+<h3 id="user-manual--3ds-max">3ds Max</h3>
+<p><strong>File &gt; Import &gt; Import</strong>, then <strong>Animation &gt; Extra Options &gt; Animation Take</strong> in the FBX dialog lists the takes by name. 3ds Max loads one take per import. To add another take to a character already in the scene, import again with <strong>File content</strong> set to <strong>Add and update animation</strong>.</p>
+<p>Tested: 3ds Max 2027 lists the takes of a merged file by their file names. See <a href="#test-results">Test results</a>.</p>
+<h3 id="user-manual--unity-and-unreal-engine">Unity and Unreal Engine</h3>
+<p>Both read FBX takes as separate animation clips, named after the takes. This has <strong>not</strong> been tested with files from this add-on. Please treat it as expected behaviour, not a verified result, and report what you find.</p>
+<h3 id="user-manual--blender">Blender</h3>
+<p>Importing the merged FBX gives one Action per take, named <code>Armature|TakeName</code>.</p>
+<h2 id="user-manual--faq">FAQ</h2>
+<p><strong>Does it change my Blender scene?</strong>
+No. It works in a temporary scene and, if you keep the result, adds one scene named <strong>All in One Result</strong>.</p>
+<p><strong>Do the animation files need the mesh?</strong>
+No. Files with a mesh work too; the mesh in them is ignored.</p>
+<p><strong>Can I merge clips made for a different skeleton?</strong>
+No. Retarget them to your character's skeleton first, in a tool made for that.</p>
+<p><strong>Why was a clip rebuilt?</strong>
+It was saved in a pose other than the character's T-pose, which is normal for animation-only files. See <a href="#user-manual--clips-saved-in-a-different-pose">Clips saved in a different pose</a>.</p>
+<p><strong>Can I change the order of the takes?</strong>
+The list order is the order on the review timeline. Applications usually sort the takes in an FBX themselves.</p>
+<p><strong>The take name has <code>_02</code> at the end.</strong>
+Two files had the same name. Rename one of them and export again.</p>
+<p><strong>Are textures included?</strong>
+Materials and their links to texture files are passed through by Blender's FBX importer and exporter. Textures are not embedded in the merged file. Keep the texture files where the character FBX expects them.</p>
+<p><strong>Does it send any data anywhere?</strong>
+No. It makes no network requests.</p>
+<p><strong>Is it really free?</strong>
+Yes. It is free of charge and released under the GPL, version 3 or later.</p>
+<h2 id="user-manual--known-limits">Known limits</h2>
+<ul>
+<li>No retargeting and no bone renaming.</li>
+<li>One take per animation file. Files with several takes are skipped.</li>
+<li>Only bone animation, and animation of the skeleton object, is transferred. Shape-key (morph) animation, and animation of cameras or other objects in a clip, is not.</li>
+<li>Text (ASCII) FBX and FBX older than version 7.1 cannot be used.</li>
+<li>Take names are limited to 63 bytes.</li>
+<li>Textures are not embedded.</li>
+<li>If your <code>.blend</code> already contains an object with the same name as one in the character FBX, the merged file gets that object as <code>Name.001</code>. A warning tells you; use a new, empty Blender file to avoid it.</li>
+<li>Tested on Blender 5.3.0 on Windows only, with synthetic test characters. Real Character Creator, AccuRig and Cascadeur files, older Blender versions, macOS, Linux, Unity and Unreal have not been tested. See <a href="#test-results">Test results</a>.</li>
+</ul>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page reference" id="page-troubleshooting" aria-labelledby="troubleshooting">
+<h1 id="troubleshooting">Troubleshooting</h1>
+<p>Start with the <strong>Results</strong> section of the panel. Every problem is listed there with its reason. <strong>Copy Report</strong> copies the full text, which is the most useful thing to include when you ask for help.</p>
+<p><a class="shot" href="../screenshots/11_skipped_files_report.png" target="_blank" rel="noopener"><img alt="The Results panel listing skipped files with their reasons" src="../screenshots/11_skipped_files_report.png" loading="lazy" /></a></p>
+<p><em>Skipped files and their reasons. The clip that could be used was still exported.</em></p>
+<h2 id="troubleshooting--messages-about-a-skipped-file">Messages about a skipped file</h2>
+<p>Each of these starts with <code>SKIPPED</code> and the file name. The other files are still merged.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>What it means</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file not found</code></td>
+<td>The path in the list no longer exists.</td>
+<td>The file was moved, renamed or is on a drive that is not connected. Remove the row and add the file again. <strong>⌄ &gt; Remove Missing and Empty Rows</strong> clears all such rows.</td>
+</tr>
+<tr>
+<td><code>not an .fbx file</code></td>
+<td>The path does not end in <code>.fbx</code>.</td>
+<td>Choose an FBX file.</td>
+</tr>
+<tr>
+<td><code>this is not an FBX file</code></td>
+<td>The file has an <code>.fbx</code> name but other content.</td>
+<td>Export it again from your animation tool.</td>
+</tr>
+<tr>
+<td><code>this is an ASCII (text) FBX</code></td>
+<td>The file was saved as text. Blender only reads binary FBX.</td>
+<td>Export again and choose <strong>Binary</strong> in the FBX export options.</td>
+</tr>
+<tr>
+<td><code>the file is empty</code>, <code>the file is truncated or corrupt</code></td>
+<td>The file is incomplete.</td>
+<td>The export or a copy was interrupted. Export it again.</td>
+</tr>
+<tr>
+<td><code>FBX version ... is too old</code></td>
+<td>The file uses an FBX format older than 7.1.</td>
+<td>Export again with a current FBX version.</td>
+</tr>
+<tr>
+<td><code>no animation keys were found in this file</code></td>
+<td>The file holds a skeleton but no animation.</td>
+<td>Check that animation export was switched on, and that the time range was not empty.</td>
+</tr>
+<tr>
+<td><code>no skeleton was found in this file</code></td>
+<td>There are no bones in the file.</td>
+<td>Export the skeleton with the animation.</td>
+</tr>
+<tr>
+<td><code>the file holds N takes</code></td>
+<td>The file contains several animations.</td>
+<td>Export each animation to its own FBX.</td>
+</tr>
+<tr>
+<td><code>this is the character file, not an animation</code></td>
+<td>The character FBX is also in the animation list.</td>
+<td>Remove that row.</td>
+</tr>
+<tr>
+<td><code>N animated bone(s) do not exist on the character</code></td>
+<td>The clip moves bones the character does not have. The first few are named.</td>
+<td>The clip was made on a different skeleton, or bones were renamed. Export the clip from the character's own skeleton.</td>
+</tr>
+<tr>
+<td><code>N bone(s) have a different parent</code></td>
+<td>The bones are connected differently than on the character.</td>
+<td>Same as above: the skeletons differ.</td>
+</tr>
+<tr>
+<td><code>the skeleton proportions differ on N bone(s)</code></td>
+<td>Bones are at different distances from their parents.</td>
+<td>The clip was made for a character of a different size or build. Retarget it to your character first.</td>
+</tr>
+<tr>
+<td><code>the skeleton scale differs</code></td>
+<td>One file is, for example, in centimetres and the other in metres.</td>
+<td>Export the character and the animations with the same unit setting.</td>
+</tr>
+<tr>
+<td><code>the skeleton root is rotated differently</code></td>
+<td>The files were exported with different up-axis settings.</td>
+<td>Use the same axis settings for every export.</td>
+</tr>
+<tr>
+<td><code>frame rate is X FPS but the output is Y FPS</code></td>
+<td>You chose <strong>Skip</strong> for clips with a different frame rate.</td>
+<td>Choose <strong>Resample</strong> in Advanced Settings, or export the clip at the same frame rate.</td>
+</tr>
+<tr>
+<td><code>Blender could not import the file</code></td>
+<td>Blender's importer failed on this file.</td>
+<td>Try importing the file by hand with <strong>File &gt; Import &gt; FBX</strong> to see Blender's own message.</td>
+</tr>
+<tr>
+<td><code>Blender cannot store the take name</code></td>
+<td>Blender changed the name.</td>
+<td>Rename the file using plain letters, digits and underscores.</td>
+</tr>
+</tbody>
+</table></div>
+<p>If you are sure a clip belongs to the character but it is still reported as incompatible, turn off <strong>Skip Incompatible Clips</strong> in Advanced Settings and export again. The clip is merged with a warning. Look at the result carefully before using it.</p>
+<h2 id="troubleshooting--messages-that-stop-the-export">Messages that stop the export</h2>
+<p>Nothing is written when one of these appears.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Choose the skinned T-pose character FBX first.</code></td>
+<td>Fill in <strong>1. Character</strong>.</td>
+</tr>
+<tr>
+<td><code>Character FBX not found</code></td>
+<td>The path is wrong or the drive is not connected.</td>
+</tr>
+<tr>
+<td><code>The character FBX has no skinned mesh.</code></td>
+<td>You chose an animation-only file. Choose the FBX that holds the mesh and skin.</td>
+</tr>
+<tr>
+<td><code>The character FBX has no skeleton</code></td>
+<td>The file has no bones. Export the character with its skeleton.</td>
+</tr>
+<tr>
+<td><code>Character FBX cannot be used: ...</code></td>
+<td>The reason follows the colon; the table above explains it.</td>
+</tr>
+<tr>
+<td><code>Add at least one animation FBX.</code></td>
+<td>The list is empty.</td>
+</tr>
+<tr>
+<td><code>None of the listed animation files can be used.</code></td>
+<td>Every file was skipped. Read the reason for each one.</td>
+</tr>
+<tr>
+<td><code>Choose where to save the output FBX.</code></td>
+<td>Fill in <strong>3. Output</strong>.</td>
+</tr>
+<tr>
+<td><code>The output file name must end in .fbx.</code></td>
+<td>Add <code>.fbx</code> to the name.</td>
+</tr>
+<tr>
+<td><code>The output would overwrite one of the input files.</code></td>
+<td>Choose a different output name.</td>
+</tr>
+<tr>
+<td><code>The output path is a folder.</code></td>
+<td>Add a file name after the folder.</td>
+</tr>
+<tr>
+<td><code>The output file already exists</code></td>
+<td>Appears when the export is started from a script without consent to overwrite. From the panel you are asked instead.</td>
+</tr>
+<tr>
+<td><code>No animation could be used, so no file was written.</code></td>
+<td>Every clip was skipped during the merge. Read the reasons above this line.</td>
+</tr>
+<tr>
+<td><code>The exported file failed verification and was discarded.</code></td>
+<td>The file Blender wrote did not contain what was expected. The lines above say what differed. Your previous output file is untouched. Please report this with the copied report.</td>
+</tr>
+<tr>
+<td><code>Another copy of Game Character All in One is already enabled.</code></td>
+<td>Two versions are installed. Remove the old one in Preferences &gt; Add-ons and restart Blender. See <a href="#installation">Installation</a>.</td>
+</tr>
+<tr>
+<td><code>Blender's FBX importer is not available.</code></td>
+<td>Enable <strong>FBX format</strong> in Preferences &gt; Add-ons.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="troubleshooting--warnings">Warnings</h2>
+<p>The export still happened. Decide whether the result is what you want.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Listed twice, used once</code></td>
+<td>The same file is in the list more than once.</td>
+</tr>
+<tr>
+<td><code>the take is named 'X' (the name 'Y' is too long or already used)</code></td>
+<td>Two files share a name, or the name is longer than 63 bytes.</td>
+</tr>
+<tr>
+<td><code>resampled from X to Y FPS</code></td>
+<td>The clip had a different frame rate. Its length in seconds is kept.</td>
+</tr>
+<tr>
+<td><code>nothing moves in this clip (a held pose)</code></td>
+<td>The clip has keys but no change. That is fine if it is meant to be a pose.</td>
+</tr>
+<tr>
+<td><code>'Bone' stays at a different distance from its parent</code></td>
+<td>One bone is offset for the whole clip, as hips are in a sitting clip. If you did not intend that, the skeletons differ.</td>
+</tr>
+<tr>
+<td><code>... The motion may be wrong.</code></td>
+<td>The clip does not match the character and was merged because <strong>Skip Incompatible Clips</strong> is off.</td>
+</tr>
+<tr>
+<td><code>'Name' already exists in this .blend</code></td>
+<td>Your Blender file has an object with the same name as one in the character FBX, so it was exported as <code>Name.001</code>. Use a new, empty Blender file.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="troubleshooting--other-situations">Other situations</h2>
+<p><strong>The take list in my application shows something else.</strong>
+Make sure you opened the newly written file. Check the list in the 3ds Max FBX import dialog (<strong>Animation &gt; Extra Options &gt; Animation Take</strong>), not in Windows 3D Viewer, whose animation menu shows its own effects.</p>
+<p><strong>3ds Max only loads one animation.</strong>
+That is how its FBX import works: one take per import. Choose the take in the dialog. Import again with <strong>Add and update animation</strong> for the next one.</p>
+<p><strong>A limb is twisted or the character is deformed.</strong>
+The skeletons differ. With <strong>Skip Incompatible Clips</strong> on, such clips are normally skipped. If you turned it off, turn it back on and read why the clip is rejected.</p>
+<p><strong>The character does not move at all in a take.</strong>
+Check <strong>Results</strong> for <code>nothing moves in this clip</code>. If it is there, the source file itself has no motion.</p>
+<p><strong>The export takes very long.</strong>
+Every frame of every clip is sampled on the whole skeleton, and the character mesh is processed. Long clips and heavy meshes take time. Blender does not respond until it is done.</p>
+<p><strong>Nothing happens when I click the tiho.studio button.</strong>
+The button asks your system to open https://tiho.studio/ in the default browser. If no default browser is set, nothing opens.</p>
+<p><strong>I closed the review scene by mistake / I am stuck in the result scene.</strong>
+Click <strong>Back to My Scene</strong> in the panel, or pick your scene in the scene selector at the top right of the Blender window.</p>
+<h2 id="troubleshooting--asking-for-help">Asking for help</h2>
+<p>Open an issue at <a href="https://github.com/tiho-studio/All-In-One-Anims/issues">github.com/tiho-studio/All-In-One-Anims/issues</a> and include:</p>
+<ul>
+<li>the text from <strong>Copy Report</strong>;</li>
+<li>your Blender version and operating system;</li>
+<li>which tools made the character and the animation files.</li>
+</ul>
+<p>Do not attach private characters. A description is enough to start with.</p>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page developers" id="page-technical" aria-labelledby="technical">
+<h1 id="technical">Technical documentation</h1>
+<p><strong>Game Character All in One</strong> 2.1.0, by <a href="https://tiho.studio/">tiho.studio</a>. This page is for developers.</p>
+<h2 id="technical--layout">Layout</h2>
+<pre><code class="language-text">addon/__init__.py            The whole add-on. The single source for both packages.
+addon/blender_manifest.toml  Extension manifest (id, version, maintainer, website, license).
+scripts/build.py             Builds dist/game_character_all_in_one.py and the extension ZIP.
+scripts/capture_screenshots.py  Drives a real Blender window to make the documentation screenshots.
+scripts/max_list_takes.ps1   Reads the take list from the 3ds Max FBX import dialog.
+scripts/build_docs.py        Builds the offline HTML manual docs/manual/index.html from the Markdown.
+tests/fixtures.py            Generates the synthetic character and clips.
+tests/run_tests.py           Integration tests (run inside Blender).
+tests/test_install.py        Install, enable, disable, re-install, remove.
+docs/                        User and developer documentation (Markdown), screenshots.
+docs/manual/index.html       Offline manual, generated by scripts/build_docs.py. Do not edit.
+</code></pre>
+<p>The add-on is one file on purpose: the standalone <code>.py</code> that artists install is a plain copy of <code>addon/__init__.py</code>, so the two packages cannot drift apart. <code>scripts/build.py</code> refuses to build when <code>bl_info["version"]</code> and the manifest version differ.</p>
+<h2 id="technical--sections-of-addon__init__py">Sections of <code>addon/__init__.py</code></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identity</td>
+<td>Names, URL, tolerances. <code>STUDIO_NAME</code>, <code>STUDIO_URL</code>, <code>SIDEBAR_TAB</code> and <code>ADDON_LABEL</code> are the only place the branding is defined.</td>
+</tr>
+<tr>
+<td>Minimal binary FBX reader</td>
+<td><code>read_fbx_info(path) -&gt; FbxInfo</code>. No <code>bpy</code>.</td>
+</tr>
+<tr>
+<td>Paths and names</td>
+<td><code>clean_path</code>, <code>path_key</code>, <code>take_name_from_path</code>, <code>unique_take_name</code>.</td>
+</tr>
+<tr>
+<td>Report</td>
+<td><code>Report</code> collects lines, accepted and skipped clips; <code>store_report</code> copies it into scene properties for the panel.</td>
+</tr>
+<tr>
+<td>Pre-flight checks</td>
+<td><code>preflight(settings, report)</code> checks every file and returns a <code>Job</code>.</td>
+</tr>
+<tr>
+<td>Blender data helpers</td>
+<td>Snapshots of <code>bpy.data</code>, import, rig comparison, retiming, rebake, NLA strip creation.</td>
+</tr>
+<tr>
+<td>Merge and export</td>
+<td><code>run_merge</code> and its steps: <code>import_base_character</code>, <code>import_clip</code>, <code>export_fbx</code>, <code>verify_output</code>.</td>
+</tr>
+<tr>
+<td>Properties, operators, UI, registration</td>
+<td>Standard Blender classes, prefix <code>GC_AIO_</code>, operator ids <code>gcaio.*</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="technical--the-merge-step-by-step">The merge, step by step</h2>
+<p><code>GC_AIO_OT_merge_export.execute</code> calls <code>run_merge(context, settings, report, overwrite)</code>:</p>
+<ol>
+<li><strong>Pre-flight.</strong> <code>preflight</code> resolves and de-duplicates paths (<code>path_key</code> = <code>normcase(realpath(...))</code>), reads every file with the built-in FBX reader and rejects what cannot work: missing or unreadable files, ASCII FBX, no keys, more than one keyed take, animated bones unknown to the character, output equal to an input, output exists without consent. No Blender data is touched.</li>
+<li><strong>Isolation.</strong> <code>remove_previous_result</code> deletes what an earlier run left (only datablocks tagged <code>gcaio_owned</code>). <code>snapshot_data</code> records the pointers of every datablock in <code>DATA_COLLECTIONS</code>. A new scene is created and made the window's scene, so Blender's import and export operators act on it and on nothing else.</li>
+<li><strong>Character.</strong> <code>import_scene.fbx(use_anim=False)</code>. The armature that deforms the most meshes is the main armature. Object names are left as imported, because the exporter writes them as FBX node names.</li>
+<li><strong>Each clip</strong> (<code>import_clip</code>): a per-clip snapshot, <code>import_scene.fbx(use_anim=True)</code>, then:
+   - the source armature and its assigned Action and Action Slot are found;
+   - <code>compare_rigs</code> returns <em>problems</em> (skip, or warn when the check is off), <em>notes</em> (warn) and <em>rest differences</em>;
+   - the first accepted clip fixes the output frame rate (the importer sets the scene's <code>fps</code> and <code>fps_base</code> from the file);
+   - if the rest pose differs, <code>rebake_action</code> rebuilds the clip (see below); otherwise the imported Action is kept and, if the frame rate differs, <code>retime_fcurves</code> scales its key times;
+   - everything else that import created is removed with <code>remove_data_since</code>.</li>
+<li><strong>NLA.</strong> <code>add_take_strip</code> puts each Action on one track as a strip named after the take, <code>repeat = 1</code>, <code>extrapolation = 'NOTHING'</code>, <code>blend_type = 'REPLACE'</code>, with its Action Slot assigned explicitly. Strips are laid out one after another.</li>
+<li><strong>Export</strong> to <code>&lt;output stem&gt;.gcaio_tmp.fbx</code> with <code>bake_anim_use_nla_strips=True</code>, <code>bake_anim_use_all_actions=False</code>, one sample per frame and no simplification.</li>
+<li><strong>Verification.</strong> <code>verify_output</code> reads the temporary file with the FBX reader and compares take names, count, curve presence, durations, bone count and skin count with what was accepted.</li>
+<li><strong>Commit.</strong> <code>os.replace(temp, output)</code>. Then either the working scene becomes the review scene (its datablocks get the <code>gcaio_owned</code> tag) or everything created since the snapshot is removed.</li>
+</ol>
+<p>A <code>finally</code> block removes the temporary file, restores the window's scene and deletes all new datablocks whenever the run did not both succeed and keep its result.</p>
+<h2 id="technical--why-nla-strips">Why NLA strips</h2>
+<p>Blender's FBX exporter (<code>io_scene_fbx/export_fbx_bin.py</code>, <code>fbx_animations</code>) has three animation modes. With <code>bake_anim_use_nla_strips</code> it mutes every strip, then un-mutes one at a time and bakes the scene over that strip's frame range into an AnimStack named after the strip, starting at time zero. With neither NLA strips nor all-actions it writes one scene-wide stack instead. Using NLA strips only, with exactly one strip per clip and no active Action, gives exactly one stack per clip and nothing else. The tests confirm this by parsing the output.</p>
+<h2 id="technical--action-slots">Action Slots</h2>
+<p>Blender 4.4 introduced slotted Actions and Blender 5 removed the old <code>action.fcurves</code> API. The importer creates each Action with one slot named <code>Slot</code> and assigns it to the imported object. The add-on reads curves through <code>bpy_extras.anim_utils.action_get_channelbag_for_slot</code> and assigns the slot to the NLA strip explicitly (<code>strip.action_slot = slot</code>); a strip without a slot would evaluate nothing and export a rest-pose take.</p>
+<h2 id="technical--clips-saved-in-another-rest-pose-rebake_action">Clips saved in another rest pose (<code>rebake_action</code>)</h2>
+<p>An animation-only FBX has no bind pose (that information lives in skin clusters). Blender's importer then uses each bone's local transform as stored in the file, which is its pose on the frame the exporter wrote, as the rest pose. The imported Action's curves are relative to that rest pose. Assigned to the character, whose rest pose is the real T-pose, the same curves produce a different pose.</p>
+<p>The armature-space pose matrices of the imported skeleton are nevertheless correct on every frame. <code>rebake_action</code> samples them once per output frame and solves for the character's pose channels:</p>
+<pre><code class="language-text">root bone:   basis = rest⁻¹ · M
+child bone:  basis = (rest_parent⁻¹ · rest)⁻¹ · M_parent⁻¹ · M
+</code></pre>
+<p>where <code>M</code> is the sampled armature-space matrix of the bone, <code>M_parent</code> that of its parent and <code>rest</code> the character's rest matrices. <code>basis</code> is decomposed into location, quaternion (kept sign-continuous) and scale and written as linear keys. Sampling at <code>first + i / ratio</code> with <code>ratio = output fps / source fps</code> resamples in the same pass. Curves on the armature object itself are copied by evaluation.</p>
+<p>This assumes default bone inheritance (rotation and scale inherited from the parent), which is what the FBX importer creates.</p>
+<h2 id="technical--rig-comparison-compare_rigs">Rig comparison (<code>compare_rigs</code>)</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Kind</th>
+<th>Tolerance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Animated bone missing on the character</td>
+<td>problem</td>
+<td>exact name</td>
+</tr>
+<tr>
+<td>Different parent for a shared bone</td>
+<td>problem</td>
+<td>exact name</td>
+</tr>
+<tr>
+<td>Armature object scale</td>
+<td>problem</td>
+<td>1 %</td>
+</tr>
+<tr>
+<td>Armature object rotation</td>
+<td>problem</td>
+<td>1°</td>
+</tr>
+<tr>
+<td>Distance to parent differs (proportions), two or more bones</td>
+<td>problem</td>
+<td>1 % of the rig size</td>
+</tr>
+<tr>
+<td>Distance to parent differs, one bone</td>
+<td>note</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Rest matrix differs</td>
+<td>triggers rebake</td>
+<td>1° or 1 % of the rig size</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bones with moving location curves are excluded from the proportion check, because their distance to the parent is animated.</p>
+<h2 id="technical--the-fbx-reader">The FBX reader</h2>
+<p><code>read_fbx_info</code> memory-maps the file and walks the binary node tree. It only descends into <code>GlobalSettings</code>, <code>Objects</code> and <code>Connections</code>, and inside <code>Objects</code> only reads <code>Model</code>, <code>Deformer</code>, <code>Geometry</code> (header only), <code>AnimationStack</code>, <code>AnimationLayer</code>, <code>AnimationCurveNode</code> and <code>AnimationCurve</code>. Array properties are decompressed only for <code>KeyTime</code> and <code>KeyValueFloat</code>, so mesh data is never read and large character files are cheap. Both the 32-bit (before FBX 7.5) and 64-bit node headers are handled.</p>
+<p>It returns the frame rate (same <code>TimeMode</code> table as Blender's importer), the takes with their curve and key counts, duration, whether anything moves and which nodes are animated, the bones with their parents, and the number of skin deformers and meshes.</p>
+<p><code>tests/run_tests.py</code> compares it with Blender's own <code>io_scene_fbx.parse_fbx</code> on every fixture.</p>
+<h2 id="technical--data-safety">Data safety</h2>
+<ul>
+<li>User datablocks are never removed: deletion only ever targets pointers that were not in a snapshot taken by the same run, or datablocks carrying the <code>gcaio_owned</code> tag from an earlier run.</li>
+<li>A review scene to which the artist added untagged objects is kept and merely untagged.</li>
+<li>The add-on imports nothing from the network stack. The only URL is <code>STUDIO_URL</code>, passed to Blender's <code>wm.url_open</code> from a button.</li>
+</ul>
+<h2 id="technical--settings-storage">Settings storage</h2>
+<p>Settings are a <code>PropertyGroup</code> on the scene (<code>Scene.gcaio_settings</code>), saved with the <code>.blend</code>. The review scene points back to the scene it came from through <code>Scene.gcaio_source_scene</code>, and <code>get_settings(context)</code> follows that pointer, so the panel edits the same settings in both scenes. Property names <code>tpose_fbx</code>, <code>output_fbx</code>, <code>animations[].filepath</code> and <code>active_animation_index</code> are unchanged from version 2.0 so existing files keep their paths.</p>
+<h2 id="technical--build">Build</h2>
+<pre><code class="language-text">python scripts/build.py --blender &quot;C:\Program Files\Blender Foundation\Blender 5.3\blender.exe&quot;
+</code></pre>
+<p>writes <code>dist/game_character_all_in_one.py</code> and <code>dist/game_character_all_in_one-2.1.0.zip</code>. <code>dist/</code> is not committed.</p>
+<h2 id="technical--documentation-build">Documentation build</h2>
+<pre><code class="language-text">python -m pip install markdown
+python scripts/build_docs.py                                   writes docs/manual/index.html
+python scripts/build_docs.py --check                           fails if it is out of date (CI)
+python scripts/build_docs.py --standalone dist/Game_Character_All_in_One_Manual.html
+</code></pre>
+<p>The script joins <code>README.md</code>, the pages in <code>docs/</code> and <code>CHANGELOG.md</code> in reading order into one page with a chapter list. Links between Markdown pages become links inside the page, links to other repository files become GitHub links, and the build stops on a link to a missing file, section or image. The page has inline styles and a few lines of inline script, loads nothing from the internet and leaves out the README status badges for that reason. The <code>--standalone</code> file embeds the screenshots, so it is one file that can be attached to a release.</p>
+<h2 id="technical--tests">Tests</h2>
+<pre><code class="language-text">blender -b --factory-startup --python tests/run_tests.py
+blender -b --factory-startup --python tests/run_tests.py -- root_motion     (name filter)
+
+set BLENDER_USER_RESOURCES=&lt;empty temporary folder&gt;
+blender -b --factory-startup --python tests/test_install.py
+</code></pre>
+<p><code>tests/fixtures.py</code> builds an eight-bone box character and about thirty clips, and writes <code>truth.json</code> with the armature-space matrix of every bone on every frame. The tests re-import each merged file and compare every take with the truth of its own source clip, and with the truth of a different clip to prove the takes are not copies of each other. Fixtures and outputs go to <code>tests/_fixtures/</code> and <code>tests/_output/</code>, which are not committed.</p>
+<p>Results of the last full run are in <a href="#test-results">TEST_RESULTS.md</a>.</p>
+<h2 id="technical--releasing">Releasing</h2>
+<ol>
+<li>Change the version in <code>bl_info</code> and in <code>blender_manifest.toml</code>, and add a section to <code>CHANGELOG.md</code>.</li>
+<li>Run both test scripts. Both must pass.</li>
+<li>If the interface changed, re-capture the screenshots with <code>scripts/capture_screenshots.py</code> and look at every image before committing.</li>
+<li>Rebuild the manual with <code>python scripts/build_docs.py</code> and commit it.</li>
+<li>Build, and attach <code>dist/game_character_all_in_one.py</code>, <code>dist/game_character_all_in_one-&lt;version&gt;.zip</code> and the standalone manual (<code>--standalone dist/Game_Character_All_in_One_Manual.html</code>) to a GitHub release. The CI run also uploads all three as a workflow artifact.</li>
+</ol>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page developers" id="page-test-results" aria-labelledby="test-results">
+<h1 id="test-results">Test results</h1>
+<p><strong>Game Character All in One</strong> 2.1.0, by <a href="https://tiho.studio/">tiho.studio</a>.</p>
+<p>Run on 12 December 2026, and run again the same day after the documentation was finished (same results; the add-on code did not change in between). This page separates what was actually run from what was not.</p>
+<h2 id="test-results--summary">Summary</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Integration tests in Blender 5.3.0</td>
+<td><strong>46 of 46 passed</strong></td>
+</tr>
+<tr>
+<td>Install, enable, disable, re-install, remove</td>
+<td><strong>20 of 20 checks passed</strong></td>
+</tr>
+<tr>
+<td>Take list in 3ds Max 2027</td>
+<td><strong>4 of 4 takes listed with the expected names</strong></td>
+</tr>
+<tr>
+<td>Click on the tiho.studio button</td>
+<td>Reaches the system browser call with <code>https://tiho.studio/</code>; the browser launch itself was intercepted</td>
+</tr>
+<tr>
+<td>Documentation screenshots</td>
+<td>13 Blender captures and 1 3ds Max capture, all genuine, taken after the last change to the add-on code</td>
+</tr>
+<tr>
+<td>Offline HTML manual</td>
+<td>Builds with every link, section anchor and image resolved; looked at in Microsoft Edge in light, dark and narrow layouts</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="test-results--environment">Environment</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Operating system</td>
+<td>Windows 11</td>
+</tr>
+<tr>
+<td>Blender</td>
+<td>5.3.0 (build 2026-11-10, hash 02f0899d78e3), bundled FBX add-on 5.15.0</td>
+</tr>
+<tr>
+<td>3ds Max</td>
+<td>2027 (29.0.0.3590), FBX plug-in 2020.3.9</td>
+</tr>
+<tr>
+<td>Test assets</td>
+<td>Synthetic eight-bone box character and clips made by <code>tests/fixtures.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="test-results--not-tested">Not tested</h2>
+<ul>
+<li><strong>Blender 5.1 and 4.5 LTS.</strong> Neither is installed on the test machine. The add-on declares Blender 5.3 as its minimum for that reason.</li>
+<li><strong>Real Character Creator, AccuRig and Cascadeur exports.</strong> Only the synthetic character was used. The fixtures imitate animation-only files that start in a pose, files with a mesh, mixed frame rates and mismatched skeletons, but files from those tools may differ in ways the fixtures do not cover.</li>
+<li><strong>Unity and Unreal Engine imports.</strong> Unity is installed on the test machine but no import was run.</li>
+<li><strong>Per-take motion inside 3ds Max.</strong> The take list was read from the import dialog. The motion of each take after import was not compared with its source in 3ds Max; it was compared in Blender.</li>
+<li><strong>macOS and Linux desktops.</strong></li>
+<li><strong>An actual browser opening.</strong> See below.</li>
+<li><strong>Textures.</strong> Material names and slots are checked; texture files are not part of the fixtures.</li>
+</ul>
+<h2 id="test-results--1-integration-tests">1. Integration tests</h2>
+<p>Command:</p>
+<pre><code class="language-text">&quot;C:\Program Files\Blender Foundation\Blender 5.3\blender.exe&quot; -b --factory-startup --python tests/run_tests.py
+</code></pre>
+<p>Output (end):</p>
+<pre><code class="language-text">Ran 46 tests in 5.822s
+
+BLENDER 5.3.0 | tests run: 46 | failures: 0 | errors: 0 | skipped: 0
+</code></pre>
+<p>How exported files are checked:</p>
+<ol>
+<li>Blender's own FBX parser (<code>io_scene_fbx.parse_fbx</code>) lists the AnimStacks, bones and skin deformers of the written file.</li>
+<li>The add-on's reader must report the same.</li>
+<li>The file is imported into an empty Blender, each take is assigned to the armature, and the armature-space matrix of every bone is compared with the stored motion of the source clip (tolerance 0.002) on every frame that both share.</li>
+<li>A take is also compared with a <em>different</em> clip and must <em>not</em> match, so one Action reused for every take cannot pass.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Test</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Takes</td>
+<td>one_clip</td>
+<td>One clip gives one take with the file's name and motion.</td>
+</tr>
+<tr>
+<td></td>
+<td>four_clips_distinct_motion_and_durations</td>
+<td>Four takes, each with its own length and motion; a take does not match another clip.</td>
+</tr>
+<tr>
+<td></td>
+<td>twelve_clips</td>
+<td>Twelve takes; neighbouring takes are distinguishable.</td>
+</tr>
+<tr>
+<td></td>
+<td>root_motion_and_in_place</td>
+<td>A travelling clip moves the root 1.5 m; an in-place clip does not move it.</td>
+</tr>
+<tr>
+<td></td>
+<td>no_looping_or_extra_takes</td>
+<td>A 24-frame clip gives a 24-frame take that starts at zero; no other take exists.</td>
+</tr>
+<tr>
+<td></td>
+<td>skin_skeleton_and_material_preserved</td>
+<td>Bones, hierarchy, vertex count, vertex groups, armature modifier and material name survive.</td>
+</tr>
+<tr>
+<td>Names and paths</td>
+<td>unicode_spaces_uppercase_extension</td>
+<td><code>Wave Ünïcode 走.fbx</code> and <code>SHOUT.FBX</code> work; output path with spaces and non-Latin characters.</td>
+</tr>
+<tr>
+<td></td>
+<td>same_file_listed_twice_is_used_once</td>
+<td>Same file by different spellings (case, <code>..</code>, quotes) gives one take.</td>
+</tr>
+<tr>
+<td></td>
+<td>duplicate_stems_get_numbered_names</td>
+<td><code>Idle.fbx</code> in two folders gives <code>Idle</code> and <code>Idle_02</code>, each with its own motion.</td>
+</tr>
+<tr>
+<td></td>
+<td>long_name_is_shortened_predictably</td>
+<td>An 80-character name becomes a 63-character take name, with a warning.</td>
+</tr>
+<tr>
+<td></td>
+<td>missing_files_are_skipped_and_reported</td>
+<td>A missing file is skipped; the rest export.</td>
+</tr>
+<tr>
+<td></td>
+<td>only_missing_files_fails_without_output</td>
+<td>Nothing usable: failure, no file, no leftovers.</td>
+</tr>
+<tr>
+<td></td>
+<td>output_must_not_be_an_input</td>
+<td>Output equal to the character or a clip is refused; the input is unchanged.</td>
+</tr>
+<tr>
+<td></td>
+<td>existing_output_needs_consent</td>
+<td>Without consent the existing file is byte-for-byte unchanged; with consent it is replaced.</td>
+</tr>
+<tr>
+<td></td>
+<td>bad_output_and_base_paths</td>
+<td>Wrong extension, empty output, missing or unsuitable character file: clear errors.</td>
+</tr>
+<tr>
+<td></td>
+<td>no_animations_listed</td>
+<td>Empty list: clear error.</td>
+</tr>
+<tr>
+<td>Incompatible input</td>
+<td>unusable_files_are_skipped_with_reasons</td>
+<td>No animation, two takes, ASCII, truncated, empty, not FBX: each skipped with its own reason.</td>
+</tr>
+<tr>
+<td></td>
+<td>only_unusable_clips_fails_without_output</td>
+<td>All clips unusable: failure, no file.</td>
+</tr>
+<tr>
+<td></td>
+<td>incompatible_rigs_are_skipped</td>
+<td>Different bone names, hierarchy, proportions and scale are each detected.</td>
+</tr>
+<tr>
+<td></td>
+<td>incompatible_rigs_can_be_forced_with_warnings</td>
+<td>With the check off they are merged and each gets a warning.</td>
+</tr>
+<tr>
+<td></td>
+<td>clips_saved_in_another_rest_pose_are_rebuilt</td>
+<td>Clips that start in a pose reproduce their source motion exactly, including root motion.</td>
+</tr>
+<tr>
+<td></td>
+<td>held_pose_is_accepted_with_a_warning</td>
+<td>A clip with keys but no motion is exported and flagged.</td>
+</tr>
+<tr>
+<td></td>
+<td>clip_that_carries_a_mesh</td>
+<td>An animation file that includes the mesh works.</td>
+</tr>
+<tr>
+<td>Frame rates</td>
+<td>mixed_rates_are_resampled</td>
+<td>30, 60 and 24 FPS clips: lengths in seconds and motion are kept.</td>
+</tr>
+<tr>
+<td></td>
+<td>first_clip_sets_the_output_rate</td>
+<td>A 60 FPS first clip gives a 60 FPS file; a 30 FPS clip keeps its length.</td>
+</tr>
+<tr>
+<td></td>
+<td>mixed_rates_can_be_skipped</td>
+<td>With <strong>Skip</strong>, the other-rate clip is left out and reported.</td>
+</tr>
+<tr>
+<td></td>
+<td>resampling_a_clip_saved_in_another_rest_pose</td>
+<td>Rebuild and resample together.</td>
+</tr>
+<tr>
+<td>Scene safety</td>
+<td>user_scene_objects_and_actions_are_untouched</td>
+<td>Objects, Actions, frame and frame rate of the open scene are unchanged; none of it is in the file.</td>
+</tr>
+<tr>
+<td></td>
+<td>user_scene_untouched_when_the_run_fails</td>
+<td>Same after a failed run; no datablock is added.</td>
+</tr>
+<tr>
+<td></td>
+<td>result_scene_for_review</td>
+<td>Review scene has one track with one non-repeating strip per take; settings stay reachable; <strong>Back to My Scene</strong> works.</td>
+</tr>
+<tr>
+<td></td>
+<td>no_result_scene_when_not_wanted</td>
+<td>With the option off, no scene or datablock is left behind.</td>
+</tr>
+<tr>
+<td></td>
+<td>repeated_runs_do_not_pile_up_data</td>
+<td>Three runs in a row leave the same datablock counts.</td>
+</tr>
+<tr>
+<td></td>
+<td>name_clash_with_user_object_is_reported</td>
+<td>An existing object named <code>Armature</code> produces the warning.</td>
+</tr>
+<tr>
+<td>Reader and validation</td>
+<td>reader_matches_fixture_facts</td>
+<td>Bones, parents, skin count, frame rate, takes and motion flags are read correctly.</td>
+</tr>
+<tr>
+<td></td>
+<td>reader_agrees_with_blender_parser_on_every_fixture</td>
+<td>Same takes, bones and skins as Blender's parser on every readable fixture.</td>
+</tr>
+<tr>
+<td></td>
+<td>check_files_operator_reports_without_changing_anything</td>
+<td><strong>Check Files</strong> reports and creates nothing.</td>
+</tr>
+<tr>
+<td></td>
+<td>report_is_stored_and_copied</td>
+<td>Summary, output path and clipboard text.</td>
+</tr>
+<tr>
+<td>List operators</td>
+<td>add_many_files_folder_remove_clear</td>
+<td>Multi-file add, folder add, no duplicates, remove, remove missing, clear.</td>
+</tr>
+<tr>
+<td></td>
+<td>folder_import_skips_the_character_and_non_fbx</td>
+<td>Folder add ignores the character file and other file types; <code>.FBX</code> is accepted.</td>
+</tr>
+<tr>
+<td></td>
+<td>output_is_suggested_from_the_character</td>
+<td>Output is suggested once and not overwritten afterwards.</td>
+</tr>
+<tr>
+<td>Branding and UI</td>
+<td>metadata</td>
+<td>Author, website, names, tab and manifest fields.</td>
+</tr>
+<tr>
+<td></td>
+<td>panel_credit_is_first_and_links_to_the_studio</td>
+<td>The first thing the panel draws is the <code>tiho.studio</code> button with <code>https://tiho.studio/</code>; it is the only URL.</td>
+</tr>
+<tr>
+<td></td>
+<td>preferences_show_the_credit</td>
+<td>Same button in the add-on preferences.</td>
+</tr>
+<tr>
+<td></td>
+<td>results_and_advanced_panels_draw</td>
+<td>Problems are listed first; advanced settings are the documented six.</td>
+</tr>
+<tr>
+<td></td>
+<td>nothing_opens_a_browser_or_the_network</td>
+<td>No network modules in the source; a full export opens no browser.</td>
+</tr>
+<tr>
+<td></td>
+<td>register_unregister_roundtrip</td>
+<td>Clean unregister and register; a second copy refuses to load.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="test-results--2-install-checks">2. Install checks</h2>
+<p>Commands:</p>
+<pre><code class="language-text">python scripts/build.py --blender &quot;C:\Program Files\Blender Foundation\Blender 5.3\blender.exe&quot;
+set BLENDER_USER_RESOURCES=&lt;empty temporary folder&gt;
+&quot;C:\Program Files\Blender Foundation\Blender 5.3\blender.exe&quot; -b --factory-startup --python tests/test_install.py
+</code></pre>
+<p>Output (end):</p>
+<pre><code class="language-text">BLENDER 5.3.0 | install checks: 20 | failed: 0
+</code></pre>
+<p>Covered, for <code>game_character_all_in_one.py</code>: install from disk, metadata as Preferences reads it (author <code>tiho.studio</code>, website <code>https://tiho.studio/</code>), enable, sidebar tab name, operators callable, disable, enable again, install over the top, still one copy, remove. For <code>game_character_all_in_one-2.1.0.zip</code>: install as an extension, disable, enable, re-install, preferences available. Throughout: no browser was opened.</p>
+<p>Note: Blender's own remove operator ends with an interface redraw that fails without a window. In background mode the test accepts that specific error and then confirms the add-on is gone.</p>
+<h2 id="test-results--3-3ds-max">3. 3ds Max</h2>
+<p>A merged file with four clips (<code>Idle</code>, <code>Jump</code>, <code>Run_InPlace</code>, <code>Walk_RootMotion</code>) was opened in the 3ds Max 2027 FBX import dialog, and the items of the <strong>Animation Take</strong> list were read from the dialog:</p>
+<pre><code class="language-text">take[0]=No animation
+take[1]=Idle
+take[2]=Jump
+take[3]=Run_InPlace
+take[4]=Walk_RootMotion
+</code></pre>
+<p><code>No animation</code> is the dialog's own entry. The capture is <a href="https://github.com/tiho-studio/All-In-One-Anims/blob/main/docs/screenshots/14_3ds_max_animation_take_list.png">screenshots/14_3ds_max_animation_take_list.png</a>. The dialog also reports 30 frames per second and <code>10 Elements, 1 Materials</code>.</p>
+<p>A scripted import with <code>3dsmaxbatch.exe</code> succeeded as well: ten nodes were created and the default take arrived with 31 keys per bone over frames 0 to 30, which is the length of <code>Walk_RootMotion</code>, the take the dialog pre-selects. The FBX plug-in does not let a script choose the take, so the other takes were not imported in 3ds Max.</p>
+<p>Reproduce the list with <code>scripts/max_list_takes.ps1</code>.</p>
+<h2 id="test-results--4-the-tihostudio-button">4. The tiho.studio button</h2>
+<p>In a real Blender window, with input simulated through Blender's <code>--enable-event-simulate</code> option, the mouse was moved onto the <strong>tiho.studio</strong> button in the panel and clicked. Python's <code>webbrowser.open</code> had been replaced by a recorder for that session.</p>
+<pre><code class="language-text">CALLS BEFORE CLICK []
+CALLS AFTER CLICK ['https://tiho.studio/']
+</code></pre>
+<p>So: nothing is opened when the add-on loads or the panel is drawn, and one click asks the system to open exactly <code>https://tiho.studio/</code>. The final step, the browser actually appearing, was deliberately not executed during unattended testing and is therefore unverified.</p>
+<h2 id="test-results--5-screenshots">5. Screenshots</h2>
+<p>All images in <code>docs/screenshots/</code> are real captures. The Blender ones were made by <code>scripts/capture_screenshots.py</code>, which starts Blender with a fresh profile, installs the built add-on through the Preferences file browser, and drives the panel. Paths in them point to a temporary demo drive. Each image was looked at before being committed; none shows a personal path, account or private asset.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Image</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01_preferences_install_from_disk</td>
+<td>Preferences &gt; Add-ons with the <strong>Install from Disk...</strong> entry</td>
+</tr>
+<tr>
+<td>02_select_addon_file</td>
+<td>File browser with the add-on file selected</td>
+</tr>
+<tr>
+<td>03_addon_enabled_tiho_studio</td>
+<td>The add-on enabled; maintainer and website are tiho.studio</td>
+</tr>
+<tr>
+<td>04_sidebar_panel</td>
+<td>The empty panel in the sidebar</td>
+</tr>
+<tr>
+<td>05_select_animation_files</td>
+<td>Four animation files selected in the file browser</td>
+</tr>
+<tr>
+<td>06_inputs_and_output</td>
+<td>Character, animations and output filled in</td>
+</tr>
+<tr>
+<td>07_add_folder</td>
+<td>The folder browser</td>
+</tr>
+<tr>
+<td>08_check_files</td>
+<td>Result of <strong>Check Files</strong></td>
+</tr>
+<tr>
+<td>09_export_result</td>
+<td>Result of a successful export</td>
+</tr>
+<tr>
+<td>10_review_nla_takes</td>
+<td>The four strips in the NLA editor</td>
+</tr>
+<tr>
+<td>11_skipped_files_report</td>
+<td>Six skipped files with reasons</td>
+</tr>
+<tr>
+<td>12_confirm_overwrite</td>
+<td>The question before replacing a file</td>
+</tr>
+<tr>
+<td>13_advanced_settings</td>
+<td>Advanced Settings</td>
+</tr>
+<tr>
+<td>14_3ds_max_animation_take_list</td>
+<td>3ds Max FBX import dialog, take list open</td>
+</tr>
+</tbody>
+</table></div>
+<p>The illustrations and historical captures that came with version 2.0.1 are not used.</p>
+<h2 id="test-results--6-offline-manual">6. Offline manual</h2>
+<p><code>python scripts/build_docs.py</code> built <code>docs/manual/index.html</code> from the eleven Markdown pages. The build checks every link between pages, every section anchor and every image, and stops on any that is missing; none was. The standalone version with embedded screenshots was also built (about 3.8 MB).</p>
+<p>The page was opened in Microsoft Edge (headless) and looked at in a light and a dark colour scheme and at a narrow, phone-like width. It was also printed to PDF without errors; the printed layout itself was not inspected. It was not tried in Firefox or Safari.</p>
+<h2 id="test-results--continuous-integration">Continuous integration</h2>
+<p><code>.github/workflows/tests.yml</code> downloads Blender 5.3.0 for Linux and runs the build and both test scripts on every push and pull request. It also checks that the offline manual is up to date and uploads the two add-on packages and the standalone manual as a workflow artifact. The first run, on the commit that added the documentation, passed with the same counts on Ubuntu without a display: 46 of 46 integration tests and 20 of 20 install checks. That covers Blender 5.3.0 on Linux in background mode only, not a Linux desktop session. The current status is on the repository's <strong>Actions</strong> page.</p>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<section class="page developers" id="page-changelog" aria-labelledby="changelog">
+<h1 id="changelog">Changelog</h1>
+<h2 id="changelog--210-2026-12-12">2.1.0 - 2026-12-12</h2>
+<p>The merge was rebuilt and, for the first time, tested in Blender. See <a href="#test-results">docs/TEST_RESULTS.md</a>.</p>
+<h3 id="changelog--added">Added</h3>
+<ul>
+<li><strong>Check Files</strong> button: checks every input without importing or exporting.</li>
+<li><strong>Results</strong> section in the panel, with the reason for every skipped file, and <strong>Copy Report</strong>.</li>
+<li>The written FBX is read back and verified (take names and count, curves, lengths, skeleton, skin) before it replaces the output file.</li>
+<li>Clips saved in a pose other than the T-pose are rebuilt from their absolute bone transforms instead of playing back offset.</li>
+<li>Clips with a different frame rate are resampled and keep their length in seconds. They can be skipped instead.</li>
+<li>Files that cannot be used are detected before import: missing, empty, damaged, text-format FBX, no animation, more than one take.</li>
+<li>Skeleton check for bone names, parents, proportions, scale and up-axis.</li>
+<li>Confirmation before an existing output file is replaced.</li>
+<li>The output path is suggested from the character file.</li>
+<li><strong>Remove Missing and Empty Rows</strong> for the animation list.</li>
+<li>A review scene, <strong>All in One Result</strong>, and a <strong>Back to My Scene</strong> button.</li>
+<li>Extension package with <code>blender_manifest.toml</code>, next to the standalone <code>.py</code>.</li>
+<li>Add-on preferences showing the tiho.studio credit.</li>
+<li>Integration tests, install tests, synthetic fixtures, build script and CI.</li>
+<li>Documentation with real screenshots: quick start, quick setup, quick tutorial, full tutorial, user manual, troubleshooting, technical documentation and test results.</li>
+<li>Offline HTML manual (<code>docs/manual/index.html</code>, and a single-file version for releases) built from the same pages.</li>
+<li>Issue and pull request templates, security policy and code of conduct.</li>
+</ul>
+<h3 id="changelog--changed">Changed</h3>
+<ul>
+<li>The merge runs in a temporary scene. The open scene, its objects and Actions are no longer cleared or modified.</li>
+<li>The <strong>+</strong> button opens the multi-file browser. Adding an empty row moved to the <strong>⌄</strong> menu.</li>
+<li>A missing file is skipped and reported instead of stopping the whole export.</li>
+<li>The character's armature keeps its original name in the output. Version 2.0 renamed it to <code>GCAIO_Main_Armature</code>, which changed the root node of the exported skeleton.</li>
+<li>The standalone file is named <code>game_character_all_in_one.py</code> without a version, so updates replace it.</li>
+<li>Requires Blender 5.3, the version it was tested on.</li>
+<li>Licensed under GPL-3.0-or-later.</li>
+</ul>
+<h3 id="changelog--removed">Removed</h3>
+<ul>
+<li><strong>Clear Scene Before Import</strong>, <strong>Delete Imported Animation Rigs</strong>, <strong>Export Character Objects Only</strong>, <strong>Force Start/End Keying</strong>, <strong>Keep Actions Saved</strong>, <strong>Bake Sampling Step</strong> and <strong>Print Log to Console</strong>. Their safe behaviour is now built in. See <a href="#installation--coming-from-version-200-or-201">docs/INSTALLATION.md</a>.</li>
+</ul>
+<h3 id="changelog--fixed">Fixed</h3>
+<ul>
+<li>A take could be exported with the wrong motion when its source file started in a pose.</li>
+<li>A failed or partial export could leave temporary skeletons and Actions in the file.</li>
+<li>Two files with the same name in different letter case could produce clashing take names.</li>
+</ul>
+<h2 id="changelog--201">2.0.1</h2>
+<p>Branding patch over 2.0.0: maintainer set to tiho.studio, website added to the metadata, clickable studio credit in the panel. Not run in Blender before release.</p>
+<h2 id="changelog--200">2.0.0</h2>
+<p>Explicit Action Slot assignment for Blender 4.4 and newer, export of NLA strips only, take names from file names, no global deletion of Actions, bone-name check, frame-rate check. Not run in Blender before release.</p>
+<a class="top" href="#contents">Back to the chapter list</a>
+</section>
+<footer>
+<p>Game Character All in One 2.1.0 by <a href="https://tiho.studio/">tiho.studio</a>. Free software under the GNU General Public License v3.0 or later. This page works offline and loads nothing from the internet; links to tiho.studio and GitHub open only when you click them.</p>
+</footer>
+</main>
+</div>
+<script>
+// Marks the chapter being read in the chapter list. Nothing else; no network.
+(function(){
+  var links = {};
+  document.querySelectorAll('nav .strip').forEach(function(a){ links[a.getAttribute('href').slice(1)] = a; });
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (!e.isIntersecting) return;
+      Object.keys(links).forEach(function(k){ links[k].removeAttribute('aria-current'); });
+      var a = links[e.target.id.replace(/^page-/, '')];
+      if (a) a.setAttribute('aria-current', 'true');
+    });
+  }, {rootMargin: '0px 0px -70% 0px'});
+  document.querySelectorAll('section.page').forEach(function(s){ io.observe(s); });
+})();
+</script>
+</body>
+</html>

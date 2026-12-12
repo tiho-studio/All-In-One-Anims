@@ -2,7 +2,7 @@
 
 **Game Character All in One** 2.1.0, by [tiho.studio](https://tiho.studio/).
 
-Run on 12 December 2026. This page separates what was actually run from what was not.
+Run on 12 December 2026, and run again the same day after the documentation was finished (same results; the add-on code did not change in between). This page separates what was actually run from what was not.
 
 ## Summary
 
@@ -12,7 +12,8 @@ Run on 12 December 2026. This page separates what was actually run from what was
 | Install, enable, disable, re-install, remove | **20 of 20 checks passed** |
 | Take list in 3ds Max 2027 | **4 of 4 takes listed with the expected names** |
 | Click on the tiho.studio button | Reaches the system browser call with `https://tiho.studio/`; the browser launch itself was intercepted |
-| Documentation screenshots | 13 Blender captures and 1 3ds Max capture, all genuine |
+| Documentation screenshots | 13 Blender captures and 1 3ds Max capture, all genuine, taken after the last change to the add-on code |
+| Offline HTML manual | Builds with every link, section anchor and image resolved; looked at in Microsoft Edge in light, dark and narrow layouts |
 
 ## Environment
 
@@ -177,6 +178,12 @@ All images in `docs/screenshots/` are real captures. The Blender ones were made 
 
 The illustrations and historical captures that came with version 2.0.1 are not used.
 
+## 6. Offline manual
+
+`python scripts/build_docs.py` built `docs/manual/index.html` from the eleven Markdown pages. The build checks every link between pages, every section anchor and every image, and stops on any that is missing; none was. The standalone version with embedded screenshots was also built (about 3.8 MB).
+
+The page was opened in Microsoft Edge (headless) and looked at in a light and a dark colour scheme and at a narrow, phone-like width. It was also printed to PDF without errors; the printed layout itself was not inspected. It was not tried in Firefox or Safari.
+
 ## Continuous integration
 
-`.github/workflows/tests.yml` downloads Blender 5.3.0 for Linux and runs the build and both test scripts on every push and pull request. The first run, on the commit that added the documentation, passed with the same counts on Ubuntu without a display: 46 of 46 integration tests and 20 of 20 install checks. That covers Blender 5.3.0 on Linux in background mode only, not a Linux desktop session. The current status is on the repository's **Actions** page.
+`.github/workflows/tests.yml` downloads Blender 5.3.0 for Linux and runs the build and both test scripts on every push and pull request. It also checks that the offline manual is up to date and uploads the two add-on packages and the standalone manual as a workflow artifact. The first run, on the commit that added the documentation, passed with the same counts on Ubuntu without a display: 46 of 46 integration tests and 20 of 20 install checks. That covers Blender 5.3.0 on Linux in background mode only, not a Linux desktop session. The current status is on the repository's **Actions** page.

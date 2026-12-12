@@ -40,6 +40,17 @@ blender -b --factory-startup --python tests/test_install.py
 
 To try your changes by hand, install `dist/game_character_all_in_one.py` in Blender.
 
+## Working on the documentation
+
+The Markdown files in `docs/`, `README.md` and `CHANGELOG.md` are the source. The offline manual, `docs/manual/index.html`, is built from them and committed so that a downloaded copy of the repository can be read without internet:
+
+```text
+python -m pip install markdown
+python scripts/build_docs.py
+```
+
+The build fails on a broken link or a missing image. CI fails if the committed manual is out of date. `python scripts/build_docs.py --standalone <file>` writes a single HTML file with the screenshots embedded, for attaching to a release.
+
 ## Rules
 
 - [AGENTS.md](AGENTS.md) lists the branding, privacy and behaviour rules. They apply to every change.
@@ -47,6 +58,8 @@ To try your changes by hand, install `dist/game_character_all_in_one.py` in Blen
 - Add a test for every change in behaviour. A fix needs a test that fails without it.
 - Say only what you ran. If you could not test something, write that in the pull request.
 - Keep messages and tooltips in plain words for artists.
+- Never edit `docs/manual/index.html` by hand; edit the Markdown and rebuild it.
+- Be kind; see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Pull requests
 

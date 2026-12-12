@@ -1,5 +1,9 @@
 # Game Character All in One
 
+[![Tests](https://github.com/tiho-studio/All-In-One-Anims/actions/workflows/tests.yml/badge.svg)](https://github.com/tiho-studio/All-In-One-Anims/actions/workflows/tests.yml)
+[![Blender 5.3+](https://img.shields.io/badge/Blender-5.3%2B-e87d0d)](docs/TEST_RESULTS.md)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
 A free Blender add-on by **[tiho.studio](https://tiho.studio/)**.
 
 Give it one skinned T-pose character FBX and any number of animation FBX files made for the same skeleton. It writes one FBX that contains the character and **one named animation take per file**, ready for 3ds Max or a game engine.
@@ -24,7 +28,7 @@ This is a merging tool, not a retargeter. The animation files must use the same 
 2. In Blender: **Edit > Preferences > Add-ons**, open the **⌄** menu at the top right, choose **Install from Disk...** and pick the file.
 3. Tick the checkbox next to **Game Character All in One**.
 
-Details, updating and removing: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+With pictures: [Quick setup](docs/QUICK_SETUP.md). Updating, removing and moving from version 2.0: [Installation](docs/INSTALLATION.md).
 
 ## Use
 
@@ -34,33 +38,45 @@ Details, updating and removing: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 4. **3. Output**: choose where to save the merged FBX.
 5. Press **Merge and Export FBX** and read the **Results**.
 
-Five-minute walkthrough: [docs/QUICK_START.md](docs/QUICK_START.md). Every step with screenshots: [docs/FULL_TUTORIAL.md](docs/FULL_TUTORIAL.md).
+With pictures: [Quick tutorial](docs/QUICK_TUTORIAL.md). Every step and option: [Full tutorial](docs/FULL_TUTORIAL.md).
 
 ## Documentation
 
-| Document | What it covers |
+**Offline manual:** every page below, with all screenshots, in one page that works without internet. Open [`docs/manual/index.html`](docs/manual/index.html) from a downloaded copy of this repository (**Code > Download ZIP**), or the standalone `Game_Character_All_in_One_Manual.html` attached to a release.
+
+| Start here | |
 |---|---|
-| [Installation](docs/INSTALLATION.md) | Install, update, remove, moving from version 2.0 |
-| [Quick start](docs/QUICK_START.md) | The shortest path to a merged file |
-| [Full tutorial](docs/FULL_TUTORIAL.md) | Every step, illustrated |
+| [Quick start](docs/QUICK_START.md) | Everything on one page, in a minute |
+| [Quick setup](docs/QUICK_SETUP.md) | Install and enable, with pictures |
+| [Quick tutorial](docs/QUICK_TUTORIAL.md) | Your first merged file in five minutes |
+
+| Learn and look up | |
+|---|---|
+| [Full tutorial](docs/FULL_TUTORIAL.md) | Every step, illustrated, up to checking the file in 3ds Max |
+| [Installation](docs/INSTALLATION.md) | Both download types, update, remove, moving from version 2.0 |
 | [User manual](docs/USER_MANUAL.md) | Every control, the rules the add-on follows, preparing files, FAQ, limits |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Each message and what to do about it |
-| [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) | How it works inside, for developers |
+
+| For developers | |
+|---|---|
+| [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) | How it works inside, building, tests |
 | [Test results](docs/TEST_RESULTS.md) | What was tested, on what, and what was not |
 | [Changelog](CHANGELOG.md) | Version history |
+| [Contributing](CONTRIBUTING.md) | Reporting problems and working on the code |
 
 ## What has been tested
 
 | Tested | Result |
 |---|---|
 | Blender 5.3.0 on Windows 11 | 46 automated integration tests and 20 install checks pass |
+| Blender 5.3.0 on Linux (CI, no display) | The same tests and checks pass on every push |
 | 3ds Max 2027, FBX plug-in 2020.3.9 | The import dialog lists one take per source file, with the file names |
 
 Not tested yet: Blender versions older than 5.3, macOS and Linux desktops, Unity and Unreal imports, and real Character Creator, AccuRig or Cascadeur files (the tests use a synthetic character made by the test scripts). The full account is in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
 ## Privacy
 
-The add-on reads the FBX files you choose and writes the FBX you ask for. It makes no network requests and collects nothing. The **tiho.studio** button opens [https://tiho.studio/](https://tiho.studio/) in your browser, and only when you click it.
+The add-on reads the FBX files you choose and writes the FBX you ask for. It makes no network requests and collects nothing. The **tiho.studio** button opens [https://tiho.studio/](https://tiho.studio/) in your browser, and only when you click it. See [SECURITY.md](SECURITY.md).
 
 ## License and credit
 

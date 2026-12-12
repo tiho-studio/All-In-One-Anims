@@ -27,6 +27,11 @@ jobs:
       - name: Compile every Python file
         run: python -m compileall -q addon scripts tests
 
+      - name: Check the offline manual is up to date
+        run: |
+          python -m pip install --quiet markdown
+          python scripts/build_docs.py --check
+
       - name: Cache Blender
         id: blender-cache
         uses: actions/cache@v4
@@ -59,6 +64,9 @@ jobs:
         run: |
           export BLENDER_USER_RESOURCES="$(mktemp -d)"
           ./blender/blender -b --factory-startup --python tests/test_install.py
+
+      - name: Build the standalone manual
+        run: python scripts/build_docs.py --standalone dist/Game_Character_All_in_One_Manual.html
 
       - name: Upload the built packages
         uses: actions/upload-artifact@v4

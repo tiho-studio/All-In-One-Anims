@@ -1,0 +1,24 @@
+name: Suggestion
+description: An idea that would make the add-on more useful.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The add-on merges one character with animations made for the same skeleton. Bone retargeting is out of scope on purpose.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: Describe the task and where the add-on gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+  - type: input
+    id: tools
+    attributes:
+      label: Tools in your pipeline
+      placeholder: "AccuRig, Cascadeur, 3ds Max"

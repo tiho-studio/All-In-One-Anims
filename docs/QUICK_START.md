@@ -1,45 +1,52 @@
 # Quick start
 
-**Game Character All in One**, a free Blender add-on by [tiho.studio](https://tiho.studio/). This page takes about five minutes. For the same steps with more explanation, see the [full tutorial](FULL_TUTORIAL.md).
+**Game Character All in One**, a free Blender add-on by [tiho.studio](https://tiho.studio/). Everything on one page. Each part links to a page with pictures.
 
-## Before you start
+## What it does
 
-You need:
+You give it one skinned T-pose character FBX and any number of animation FBX files made for the same skeleton. It writes one FBX with the character and one animation take per file, named after the file. `Idle.fbx` becomes the take `Idle`.
 
-- one FBX with your character in T-pose, **with** its mesh and skin weights;
-- one FBX per animation, exported from the **same skeleton**. These do not need a mesh;
-- the add-on installed ([Installation](INSTALLATION.md)).
+## What you need
 
-Name each animation file the way you want its take to be called. `Sailor_Run.fbx` becomes the take `Sailor_Run`.
+| | |
+|---|---|
+| Blender | 5.3 or newer |
+| Character | One FBX with mesh, skin weights and skeleton, in T-pose |
+| Animations | One binary FBX per animation, same skeleton, same units, named as the take should be named |
 
-## Steps
+## Set it up (once)
 
-1. In Blender's 3D Viewport press **N**, then click the **All in One FBX Character** tab.
-2. Under **1. Character**, click the folder icon and choose the T-pose FBX.
-3. Under **2. Animations**, click **+**. Select all your animation files (click the first, Shift-click the last) and confirm.
+1. Download `game_character_all_in_one.py`.
+2. Blender: **Edit > Preferences > Add-ons > ⌄ > Install from Disk...**, pick the file.
+3. Tick **Game Character All in One**.
 
-   ![File browser with four animation files selected](screenshots/05_select_animation_files.png)
+With pictures: [Quick setup](QUICK_SETUP.md).
 
-4. Under **3. Output**, check the suggested file name or choose your own.
+## Use it
 
-   ![The panel with the character, four animations and the output path filled in](screenshots/06_inputs_and_output.png)
+1. 3D Viewport: press **N**, open the **All in One FBX Character** tab.
+2. **1. Character**: choose the T-pose FBX.
+3. **2. Animations**: click **+** and select all animation files.
+4. **3. Output**: keep the suggested name or choose another.
+5. Click **Merge and Export FBX**, then read **Results**.
 
-5. Click **Merge and Export FBX**.
+With pictures: [Quick tutorial](QUICK_TUTORIAL.md).
 
-6. Read **Results**. A check mark and `Exported 4 take(s), skipped 0.` means the file is written and was verified.
+## What you get
 
-   ![The Results panel listing four exported takes](screenshots/09_export_result.png)
+![The Results panel after merging four clips](screenshots/09_export_result.png)
 
-That is all. Your merged FBX is at the output path. Blender now shows the merged character in a scene named **All in One Result** so you can play the takes. Click **Back to My Scene** to return to what you had open.
+- The merged FBX at the output path, read back and verified before it was saved there.
+- A scene named **All in One Result** to play the takes. **Back to My Scene** returns to your own scene, which was not changed.
+- Files that could not be used are listed in **Results** with the reason. See [Troubleshooting](TROUBLESHOOTING.md).
 
-## If something was skipped
+## Where to go next
 
-A warning triangle in **Results** means at least one file was left out. Each skipped file is listed with its reason, and the rest are still exported. [Troubleshooting](TROUBLESHOOTING.md) explains every message.
-
-## Checking the file in 3ds Max
-
-**File > Import > Import**, choose the merged FBX and open **Animation > Extra Options > Animation Take** in the import dialog. Every take is listed there by name.
-
-![The 3ds Max FBX import dialog with the Animation Take list open](screenshots/14_3ds_max_animation_take_list.png)
-
-*3ds Max 2027. The four takes of the merged file, plus the dialog's own "No animation" entry.*
+| I want to... | Read |
+|---|---|
+| Install, update or remove the add-on | [Installation](INSTALLATION.md) |
+| Learn every step and option | [Full tutorial](FULL_TUTORIAL.md) |
+| Look up a control or a rule | [User manual](USER_MANUAL.md) |
+| Understand a message | [Troubleshooting](TROUBLESHOOTING.md) |
+| Know how it works inside | [Technical documentation](TECHNICAL_DOCUMENTATION.md) |
+| See what was tested | [Test results](TEST_RESULTS.md) |

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/tiho-studio/All-In-One-Anims/blob/main/docs/README.md
+    about: Quick start, tutorials, user manual and troubleshooting.
+  - name: tiho.studio
+    url: https://tiho.studio/
+    about: The studio that makes this add-on.

@@ -4,7 +4,7 @@
 
 Blender sidebar tab: **All in One FBX Character**. Panel: **Game Character All in One**.
 
-New here? Start with the [quick start](QUICK_START.md) or the [full tutorial](FULL_TUTORIAL.md). This manual is the reference.
+New here? Start with the [quick start](QUICK_START.md), the [quick tutorial](QUICK_TUTORIAL.md) or the [full tutorial](FULL_TUTORIAL.md). This manual is the reference.
 
 Contents: [What it does](#what-it-does) · [The panel](#the-panel) · [The rules it follows](#the-rules-it-follows) · [Preparing your files](#preparing-your-files) · [Using the merged file](#using-the-merged-file) · [FAQ](#faq) · [Known limits](#known-limits)
 

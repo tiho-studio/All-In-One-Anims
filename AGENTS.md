@@ -68,6 +68,7 @@ blender -b --factory-startup --python tests/test_install.py
 
 - New behaviour needs a test that would fail without it. Tests that compare motion must compare poses with the source clip, not only count takes.
 - If the interface changed, re-capture the screenshots with `scripts/capture_screenshots.py` and look at every image.
+- If a Markdown page changed, rebuild the offline manual with `python scripts/build_docs.py` (needs `pip install markdown`). CI checks it is current.
 - Update `docs/TEST_RESULTS.md` with what was run. Never describe something as tested, supported or verified unless it was run and passed. State what was not tested.
 - Do not raise or lower `blender_version_min` or `bl_info["blender"]` to a version the tests have not run on.
 
@@ -81,6 +82,7 @@ blender -b --factory-startup --python tests/test_install.py
 ## Git
 
 - Remote: `https://github.com/tiho-studio/All-In-One-Anims.git`. Do not push anywhere else, and never force-push.
+- `docs/manual/index.html` is generated but committed, so the manual works offline from a repository download. Never edit it by hand.
 - Not committed: `dist/`, `tests/_fixtures/`, `tests/_output/`, FBX, ZIP and `.blend` files, `graphify-out/`.
 - Releases and their files are published only with the owner's approval.
 

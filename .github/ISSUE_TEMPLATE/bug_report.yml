@@ -1,0 +1,48 @@
+name: Problem report
+description: Something did not work as the documentation says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please check [Troubleshooting](https://github.com/tiho-studio/All-In-One-Anims/blob/main/docs/TROUBLESHOOTING.md) first; it explains every message the add-on shows.
+
+        Do not attach characters or animations you are not allowed to share. A description is enough to start with.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report text
+      description: Click **Copy Report** in the Results section of the panel and paste it here.
+      render: text
+  - type: input
+    id: addon-version
+    attributes:
+      label: Add-on version
+      description: Shown next to the tiho.studio button at the top of the panel.
+      placeholder: "2.1.0"
+    validations:
+      required: true
+  - type: input
+    id: blender-version
+    attributes:
+      label: Blender version and operating system
+      placeholder: "Blender 5.3.0, Windows 11"
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: Tools that made the files
+      description: For example Character Creator 4 for the character and Cascadeur for the animations.
+  - type: input
+    id: target
+    attributes:
+      label: Where you use the merged FBX
+      placeholder: "3ds Max 2027"
