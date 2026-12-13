@@ -6,7 +6,7 @@
 
 ## 1. Get the file
 
-Download `game_character_all_in_one.py` from the [Releases page](https://github.com/tiho-studio/All-In-One-Anims/releases). If no release is published yet, download [`addon/__init__.py`](../addon/__init__.py) and rename it to `game_character_all_in_one.py`; it is the same file.
+Download **[game_character_all_in_one.py](https://github.com/tiho-studio/All-In-One-Anims/releases/latest/download/game_character_all_in_one.py)**. This link always gives the newest version. If your browser shows the code instead of saving it, right-click the link and choose **Save link as...**.
 
 ## 2. Install it
 

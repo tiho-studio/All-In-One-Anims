@@ -8,9 +8,9 @@ A free Blender add-on by **[tiho.studio](https://tiho.studio/)**.
 
 Give it one skinned T-pose character FBX and any number of animation FBX files made for the same skeleton. It writes one FBX that contains the character and **one named animation take per file**, ready for 3ds Max or a game engine.
 
-![The add-on panel in Blender's sidebar after a successful export](docs/screenshots/09_export_result.png)
+![The Mixamo character David mid-kick in Blender after merging ten Mixamo animations, with the add-on panel](docs/screenshots/mixamo/05_merged_result.png)
 
-*The panel in the 3D Viewport sidebar after merging four clips. Real capture, Blender 5.3.*
+*The Mixamo character David after merging ten Mixamo animations into one FBX. Real capture, Blender 5.3. Step by step: [Mixamo tutorial](docs/MIXAMO_TUTORIAL.md).*
 
 ## What you get
 
@@ -24,7 +24,7 @@ This is a merging tool, not a retargeter. The animation files must use the same 
 
 ## Install
 
-1. Get `game_character_all_in_one.py`: from the [Releases page](https://github.com/tiho-studio/All-In-One-Anims/releases) once a release is published. Until then, download [`addon/__init__.py`](addon/__init__.py) and rename it to `game_character_all_in_one.py` (it is the same file), or build it with `python scripts/build.py`.
+1. Download **[game_character_all_in_one.py](https://github.com/tiho-studio/All-In-One-Anims/releases/latest/download/game_character_all_in_one.py)** (always the latest version). All files and notes of each version: [latest release](https://github.com/tiho-studio/All-In-One-Anims/releases/latest).
 2. In Blender: **Edit > Preferences > Add-ons**, open the **⌄** menu at the top right, choose **Install from Disk...** and pick the file.
 3. Tick the checkbox next to **Game Character All in One**.
 
@@ -42,13 +42,14 @@ With pictures: [Quick tutorial](docs/QUICK_TUTORIAL.md). Every step and option: 
 
 ## Documentation
 
-**Offline manual:** every page below, with all screenshots, in one page that works without internet. Open [`docs/manual/index.html`](docs/manual/index.html) from a downloaded copy of this repository (**Code > Download ZIP**), or the standalone `Game_Character_All_in_One_Manual.html` attached to a release.
+**Offline manual:** every page below, with all screenshots, in one page that works without internet. Open [`docs/manual/index.html`](docs/manual/index.html) from a downloaded copy of this repository (**Code > Download ZIP**), or download the single-file [Game_Character_All_in_One_Manual.html](https://github.com/tiho-studio/All-In-One-Anims/releases/latest/download/Game_Character_All_in_One_Manual.html) from the latest release.
 
 | Start here | |
 |---|---|
 | [Quick start](docs/QUICK_START.md) | Everything on one page, in a minute |
 | [Quick setup](docs/QUICK_SETUP.md) | Install and enable, with pictures |
 | [Quick tutorial](docs/QUICK_TUTORIAL.md) | Your first merged file in five minutes |
+| [Mixamo tutorial](docs/MIXAMO_TUTORIAL.md) | A real example: one Mixamo character, ten Mixamo animations, checked in 3ds Max |
 
 | Learn and look up | |
 |---|---|
@@ -70,9 +71,10 @@ With pictures: [Quick tutorial](docs/QUICK_TUTORIAL.md). Every step and option: 
 |---|---|
 | Blender 5.3.0 on Windows 11 | 46 automated integration tests and 20 install checks pass |
 | Blender 5.3.0 on Linux (CI, no display) | The same tests and checks pass on every push |
-| 3ds Max 2027, FBX plug-in 2020.3.9 | The import dialog lists one take per source file, with the file names |
+| A Mixamo character with ten Mixamo animations | Ten takes; every take matches its source file within 0.003 cm on all 65 bones |
+| 3ds Max 2027, FBX plug-in 2020.3.9 | The import dialog lists every take by file name; an imported take moves exactly like its source clip |
 
-Not tested yet: Blender versions older than 5.3, macOS and Linux desktops, Unity and Unreal imports, and real Character Creator, AccuRig or Cascadeur files (the tests use a synthetic character made by the test scripts). The full account is in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+Not tested yet: Blender versions older than 5.3, macOS and Linux desktops, Unity and Unreal imports, and real Character Creator, AccuRig or Cascadeur files. The automated tests use a synthetic character made by the test scripts; the Mixamo example was run by hand. The full account is in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
 ## Privacy
 

@@ -1,6 +1,6 @@
 # Quick tutorial
 
-**Game Character All in One**, a free Blender add-on by [tiho.studio](https://tiho.studio/). Your first merged file in about five minutes. For every option and more explanation, see the [full tutorial](FULL_TUTORIAL.md).
+**Game Character All in One**, a free Blender add-on by [tiho.studio](https://tiho.studio/). Your first merged file in about five minutes. The pictures show a real example: the Mixamo character David with ten Mixamo animations. The same example, from the Mixamo download to 3ds Max, is in the [Mixamo tutorial](MIXAMO_TUTORIAL.md).
 
 ## Before you start
 
@@ -10,28 +10,25 @@ You need:
 - one FBX per animation, exported from the **same skeleton**. These do not need a mesh;
 - the add-on installed ([Quick setup](QUICK_SETUP.md)).
 
-Name each animation file the way you want its take to be called. `Sailor_Run.fbx` becomes the take `Sailor_Run`.
+Name each animation file the way you want its take to be called. `Mma Kick.fbx` becomes the take `Mma Kick`.
 
 ## Steps
 
 1. In Blender's 3D Viewport press **N**, then click the **All in One FBX Character** tab.
-
-   ![The empty panel in the 3D Viewport sidebar](screenshots/04_sidebar_panel.png)
-
 2. Under **1. Character**, click the folder icon and choose the T-pose FBX.
-3. Under **2. Animations**, click **+**. Select all your animation files (click the first, Shift-click the last) and confirm.
+3. Under **2. Animations**, click **+**. Select all your animation files (press **A**, or click the first and Shift-click the last) and click **Add Animation Files**.
 
-   ![File browser with four animation files selected](screenshots/05_select_animation_files.png)
+   ![File browser with ten animation files selected](screenshots/mixamo/02_select_mixamo_animations.png)
 
-4. Under **3. Output**, check the suggested file name or choose your own.
+4. Under **3. Output**, keep the suggested file name or choose your own.
 
-   ![The panel with the character, four animations and the output path filled in](screenshots/06_inputs_and_output.png)
+   ![The panel with the character, ten animations and the output path filled in](screenshots/mixamo/03_panel_ready.png)
 
 5. Click **Merge and Export FBX**.
 
-6. Read **Results**. A check mark and `Exported 4 take(s), skipped 0.` means the file is written and was verified.
+6. Read **Results**. A check mark and `Exported 10 take(s), skipped 0.` means the file is written and was verified.
 
-   ![The Results panel listing four exported takes](screenshots/09_export_result.png)
+   ![The merged character in Blender and the Results panel](screenshots/mixamo/05_merged_result.png)
 
 That is all. Your merged FBX is at the output path. Blender now shows the merged character in a scene named **All in One Result** so you can play the takes. Click **Back to My Scene** to return to what you had open.
 
@@ -43,11 +40,12 @@ A warning triangle in **Results** means at least one file was left out. Each ski
 
 **File > Import > Import**, choose the merged FBX and open **Animation > Extra Options > Animation Take** in the import dialog. Every take is listed there by name.
 
-![The 3ds Max FBX import dialog with the Animation Take list open](screenshots/14_3ds_max_animation_take_list.png)
+![The 3ds Max FBX import dialog with the ten takes listed](screenshots/mixamo/07_3ds_max_take_list.png)
 
-*3ds Max 2027. The four takes of the merged file, plus the dialog's own "No animation" entry.*
+*3ds Max 2027. The ten takes of the merged file, plus the dialog's own "No animation" entry.*
 
 ## Next
 
-- [Full tutorial](FULL_TUTORIAL.md): every step, including adding a whole folder, checking files first and the advanced settings.
+- [Mixamo tutorial](MIXAMO_TUTORIAL.md): this example step by step, including the Mixamo download settings and the result in 3ds Max.
+- [Full tutorial](FULL_TUTORIAL.md): every option, including adding a whole folder, checking files first and the advanced settings.
 - [User manual](USER_MANUAL.md): every control and every rule the add-on follows.

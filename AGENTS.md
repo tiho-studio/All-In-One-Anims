@@ -68,7 +68,7 @@ blender -b --factory-startup --python tests/test_install.py
 
 - New behaviour needs a test that would fail without it. Tests that compare motion must compare poses with the source clip, not only count takes.
 - If the interface changed, re-capture the screenshots with `scripts/capture_screenshots.py` and look at every image.
-- If a Markdown page changed, rebuild the offline manual with `python scripts/build_docs.py` (needs `pip install markdown`). CI checks it is current.
+- If a Markdown page changed, rebuild the offline manual with `python scripts/build_docs.py` (needs `pip install markdown==3.10.2`). CI checks it is current.
 - Update `docs/TEST_RESULTS.md` with what was run. Never describe something as tested, supported or verified unless it was run and passed. State what was not tested.
 - Do not raise or lower `blender_version_min` or `bl_info["blender"]` to a version the tests have not run on.
 
