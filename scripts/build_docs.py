@@ -36,7 +36,6 @@ PAGES = [
     ("docs/QUICK_START.md", "quick-start", "Quick start", "start"),
     ("docs/QUICK_SETUP.md", "quick-setup", "Quick setup", "start"),
     ("docs/QUICK_TUTORIAL.md", "quick-tutorial", "Quick tutorial", "start"),
-    ("docs/MIXAMO_TUTORIAL.md", "mixamo-tutorial", "Mixamo tutorial", "learn"),
     ("docs/FULL_TUTORIAL.md", "full-tutorial", "Full tutorial", "learn"),
     ("docs/INSTALLATION.md", "installation", "Installation", "learn"),
     ("docs/USER_MANUAL.md", "user-manual", "User manual", "reference"),
@@ -123,7 +122,7 @@ def render(path, key, problems, embed):
             return m.group(0)
         if embed:
             with open(full, "rb") as fh:
-                data = "data:image/png;base64," + base64.b64encode(fh.read()).decode("ascii")
+                data = "data:image/" + ("gif" if full.lower().endswith(".gif") else "png") + ";base64," + base64.b64encode(fh.read()).decode("ascii")
             return f'src="{data}"'
         rel = os.path.relpath(full, os.path.dirname(OUT)).replace(os.sep, "/")
         return f'src="{rel}" loading="lazy"'

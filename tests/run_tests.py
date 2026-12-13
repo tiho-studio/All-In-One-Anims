@@ -19,6 +19,7 @@ import unittest
 import webbrowser
 
 import bpy
+from bpy_extras import anim_utils
 from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -257,6 +258,38 @@ class TestTakes(MergeTestCase):
         self.assertEqual(sorted(group.name for group in body.vertex_groups), sorted(fixtures.BONE_NAMES))
         self.assertTrue(any(mod.type == 'ARMATURE' and mod.object == armature for mod in body.modifiers))
         self.assertEqual([slot.material.name for slot in body.material_slots], ["Skin_Mat"])
+
+
+    def test_output_is_z_up(self):
+        """The merged FBX is Z up, like 3ds Max. Every take keys the armature object; in a
+        Y-up file those keys would replace the rotation 3ds Max adds to stand the file up."""
+        from io_scene_fbx import parse_fbx
+        configure([fix("clips/Idle.fbx"), fix("clips/Walk_RootMotion.fbx")], self.output)
+        succeeded, report = merge()
+        self.assertTrue(succeeded, report_text(report))
+        root, _version = parse_fbx.parse(self.output)
+        settings = next(e for e in root.elems if e.id == b"GlobalSettings")
+        values = {p.props[0]: p.props[4] for p in next(e for e in settings.elems if e.id == b"Properties70").elems
+                  if p.props[0] in (b"UpAxis", b"UpAxisSign", b"FrontAxis", b"FrontAxisSign")}
+        self.assertEqual(values[b"UpAxis"], 2)
+        self.assertEqual(values[b"UpAxisSign"], 1)
+        self.assert_motion(self.output, {"Idle": "clips/Idle.fbx", "Walk_RootMotion": "clips/Walk_RootMotion.fbx"})
+
+    def test_embedded_texture_carried_into_output(self):
+        """A texture stored inside the character FBX is stored inside the merged FBX too,
+        so other programs show it without looking for the original texture file."""
+        with open(fix("Character_Tpose.fbx"), "rb") as handle:
+            self.assertTrue(b"\x89PNG" in handle.read(), "the fixture character should embed its texture")
+        configure([fix("clips/Idle.fbx")], self.output)
+        succeeded, report = merge()
+        self.assertTrue(succeeded, report_text(report))
+        with open(self.output, "rb") as handle:
+            self.assertTrue(b"\x89PNG" in handle.read(), "the merged FBX does not contain the texture")
+        self.assertEqual(os.listdir(os.path.dirname(self.output)), ["Merged.fbx"])
+        reimport(self.output)
+        images = [image for image in bpy.data.images if image.name.startswith(fixtures.TEXTURE_NAME)]
+        self.assertTrue(images)
+        self.assertTrue(all(image.packed_file is not None for image in images))
 
 
 class TestNamesAndPaths(MergeTestCase):

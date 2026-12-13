@@ -26,7 +26,7 @@ body:
     attributes:
       label: Add-on version
       description: Shown next to the tiho.studio button at the top of the panel.
-      placeholder: "2.1.0"
+      placeholder: "2.1.1"
     validations:
       required: true
   - type: input

@@ -9,39 +9,37 @@ Each image is a ``screen.screenshot`` of the Blender window.
 Preparation (so that no personal path shows up in the images):
 
 1. Build the packages:            python scripts/build.py --blender <blender>
-2. Generate the fixtures:         blender -b --factory-startup --python tests/fixtures.py
-3. Make a demo folder on a neutral path, for example a drive mapped with
+2. Make a folder on a neutral path, for example a drive mapped with
    ``subst Q: <some empty folder>``, laid out like this:
 
        Q:\Downloads\game_character_all_in_one.py     (from dist/)
-       Q:\Demo\Character_Tpose.fbx                   (tests/_fixtures/)
-       Q:\Demo\Animations\*.fbx                      (tests/_fixtures/clips/)
-       Q:\Demo\Problem_Files\Idle.fbx                (clips/Idle.fbx)
-       Q:\Demo\Problem_Files\Skeleton_Only.fbx       (bad/NoAnim.fbx)
-       Q:\Demo\Problem_Files\Two_Takes.fbx           (bad/TwoTakes.fbx)
-       Q:\Demo\Problem_Files\Other_Scale.fbx         (bad/BadScale.fbx)
-       Q:\Demo\Problem_Files\Other_Skeleton.fbx      (bad/BadNames.fbx)
-       Q:\Demo\Problem_Files\Text_Format.fbx         (bad/Ascii.fbx)
-       Q:\Demo\Merged\                               (empty; the output goes here)
+       Q:\Mixamo\David_Tpose.fbx                     (a Mixamo character, FBX Binary, T-pose)
+       Q:\Mixamo\Animations\*.fbx                    (ten Mixamo clips, Without Skin)
+       Q:\Mixamo\Problem_Files\                      (files that must be skipped, see below)
+       Q:\Mixamo\Merged\                             (empty; the output goes here)
 
-4. Use a fresh, empty Blender profile so the interface is the default one, and
-   switch the splash screen off in it once:
+   Mixamo files may not be redistributed, so they are not in the repository.
+   Problem_Files holds: "Breathing Idle.fbx" (a good clip), "Skeleton without
+   animation.fbx" (a clip's skeleton exported without keys), "Jump and
+   Punching.fbx" (two clips as two takes), "Waving (other skeleton).fbx" (one
+   bone renamed), "Walking (text format).fbx" (exported as ASCII FBX from 3ds
+   Max). "Running (moved away).fbx" must not exist.
+
+3. Use a fresh, empty Blender profile so the interface is the default one, with
+   the add-on installed and the splash screen off:
 
        set BLENDER_USER_RESOURCES=Q:\BlenderUser
        blender -b --factory-startup --python-expr "import bpy; bpy.context.preferences.view.show_splash = False; bpy.ops.wm.save_userpref()"
 
-5. Run, with the same BLENDER_USER_RESOURCES:
+4. Run, with the same BLENDER_USER_RESOURCES:
 
-       blender --enable-event-simulate -p 40 40 1600 950 --python scripts/capture_screenshots.py -- <output folder> <demo root, e.g. Q:\> install panel
+       blender --enable-event-simulate -p 40 40 1700 1150 --python scripts/capture_screenshots.py -- <output folder> <root, e.g. Q:\> tutorial
 
-Phase ``mixamo`` makes the images of docs/MIXAMO_TUTORIAL.md from a real Mixamo
-character laid out as <root>\Mixamo\David_Tpose.fbx, <root>\Mixamo\Animations\*.fbx
-and an empty <root>\Mixamo\Merged\ (Mixamo files may not be redistributed, so they
-are not in the repository). Use a 1700 x 1150 window for it.
-
-The mouse positions used for the two real clicks (sidebar edge drag, Advanced
-Settings header) assume that 1600 x 950 window and interface scale 1.0. Look at
-every image before committing it.
+   Phase ``install`` (images 01 to 03) needs a profile without the add-on and a
+   1600 x 950 window; its mouse positions assume that size and scale 1.0.
+   Phase ``tutorial`` makes the other Blender images and the frames of the
+   animated workflow picture (see scripts/make_gifs.py). Look at every image
+   before committing it.
 """
 import bpy, os, sys
 OUT = sys.argv[sys.argv.index("--") + 1]
@@ -94,8 +92,9 @@ def crop(name, rect, window=None, margin=4):
     """Screenshot of the window, cut down to one rectangle so the image shows only what the step is about."""
     import numpy
     window = window or main
-    full = os.path.join(OUT, "_full_" + name)
-    shot("_full_" + name, window)
+    temp = "_full_" + os.path.basename(name)
+    full = os.path.join(OUT, temp)
+    shot(temp, window)
     image = bpy.data.images.load(full)
     w, h = image.size
     pixels = numpy.empty(w * h * 4, dtype=numpy.float32)
@@ -253,359 +252,219 @@ if "install" in PHASES:
             bpy.ops.wm.window_close()
         bpy.ops.wm.save_userpref()
 
-# ---------------------------------------------------------------- sidebar
-if "panel" in PHASES or "mixamo" in PHASES:
+# ---------------------------------------------------------------- tutorial
+# Every Blender image of the tutorials, made with a real Mixamo character and ten
+# real Mixamo clips (see the layout in the docstring). Images are cropped to the
+# part of the window each step is about. Frames for the animated workflow picture
+# are saved in <output>\workflow\.
+MIXAMO = os.path.join(ROOT, "Mixamo")
+ANIMS = os.path.join(MIXAMO, "Animations", "")
+PROBLEMS = os.path.join(MIXAMO, "Problem_Files")
+PROBLEM_FILES = ("Breathing Idle", "Skeleton without animation", "Jump and Punching",
+                 "Waving (other skeleton)", "Walking (text format)", "Running (moved away)")
+if "tutorial" in PHASES:
+    os.makedirs(os.path.join(OUT, "workflow"), exist_ok=True)
+
+    def view3d():
+        return find_area('VIEW_3D', main)[1]
+
+    def frame(name):
+        """One frame of the animated workflow picture: the 3D Viewport with the sidebar."""
+        crop(os.path.join("workflow", name), area_rect(view3d()))
+
+    def browser_frame(name):
+        w, a = find_area('FILE_BROWSER')
+        shot(os.path.join("workflow", name), w)
+
+    def show_character(scene):
+        a = view3d()
+        space = a.spaces.active
+        space.overlay.show_bones = False
+        space.shading.type = 'MATERIAL'
+        for o in scene.objects:
+            o.select_set(False)
+
+    def strip(name):
+        scene = main.scene
+        arm = next(o for o in scene.objects if o.type == 'ARMATURE')
+        return arm.animation_data.nla_tracks[0].strips[name]
+
     @step(0.8)
-    def open_sidebar():
-        if "mixamo" in PHASES:
-            # Slightly larger interface text, so the cropped images read well in the docs.
-            bpy.context.preferences.view.ui_scale = 1.15
-        w, a = find_area('VIEW_3D', main)
+    def t_start():
+        # Larger interface text, so the cropped images read well in the docs.
+        bpy.context.preferences.view.ui_scale = 1.15
+        # Start from an empty scene instead of the default cube.
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o)
+        a = view3d()
         a.spaces.active.show_region_ui = True
         state["view"] = save_view(a)
 
     @step(0.8)
-    def pick_tab():
-        w, a = find_area('VIEW_3D', main)
-        r = region_of(a, 'UI')
+    def t_tab():
+        r = region_of(view3d(), 'UI')
         r.active_panel_category = TAB
-        print("UI region", r.x, r.y, r.width, r.height)
         mouse(main, r.x + 1, r.y + r.height // 2)
 
     @step(0.4)
-    def drag1():
-        w, a = find_area('VIEW_3D', main)
-        r = region_of(a, 'UI')
+    def t_drag1():
+        r = region_of(view3d(), 'UI')
         state["edge"] = (r.x + 1, r.y + r.height // 2)
         mouse(main, *state["edge"], kind='LEFTMOUSE', value='PRESS')
 
     @step(0.4)
-    def drag2():
+    def t_drag2():
         x, y = state["edge"]
-        mouse(main, x - 90, y)
+        mouse(main, x - 100, y)
 
     @step(0.4)
-    def drag3():
+    def t_drag3():
         x, y = state["edge"]
-        mouse(main, x - 190, y)
+        mouse(main, x - 200, y)
 
     @step(0.8)
-    def drag4():
+    def t_drag4():
         x, y = state["edge"]
-        mouse(main, x - 190, y, kind='LEFTMOUSE', value='RELEASE')
+        mouse(main, x - 200, y, kind='LEFTMOUSE', value='RELEASE')
 
-# ---------------------------------------------------------------- panel
-if "panel" in PHASES:
     @step(0.8)
-    def panel_empty_shot():
-        w, a = find_area('VIEW_3D', main)
-        r = region_of(a, 'UI')
-        print("UI region after drag", r.x, r.y, r.width, r.height)
-        mouse(main, 500, 500)
+    def t_empty_shot():
+        mouse(main, 300, 300)
         crop("04_sidebar_panel.png", panel_rect())
+        frame("01_empty.png")
 
     @step(1.5)
-    def add_files_browser():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
+    def t_add_browser():
+        with ctx(main, view3d()):
             bpy.ops.gcaio.add_animation('INVOKE_DEFAULT')
 
     @step(1.0)
-    def add_files_setup():
+    def t_add_setup():
         w, a = find_area('FILE_BROWSER')
         space = a.spaces.active
         space.show_region_toolbar = False
-        space.params.directory = ANIMATIONS.encode()
+        space.params.directory = ANIMS.encode()
 
     @step(1.0)
-    def add_files_select():
+    def t_add_select():
         w, a = find_area('FILE_BROWSER')
         with ctx(w, a):
             bpy.ops.file.select_all(action='SELECT')
 
     @step(1.0)
-    def add_files_shot():
+    def t_add_shot():
         w, a = find_area('FILE_BROWSER')
-        shot("05_select_animation_files.png", w)
+        shot("06_select_animation_files.png", w)
+        browser_frame("02_browser.png")
 
     @step(1.2)
-    def add_files_execute():
+    def t_add_execute():
         w, a = find_area('FILE_BROWSER')
         with ctx(w, a):
             bpy.ops.file.execute()
 
     @step(1.0)
-    def fill_paths():
-        s = settings()
-        print("LIST", [i.filepath for i in s.animations])
-        s.tpose_fbx = os.path.join(DEMO, "Character_Tpose.fbx")
-        print("SUGGESTED", s.output_fbx)
-        s.output_fbx = os.path.join(DEMO, "Merged", "Character_All_Animations.fbx")
-        s.active_animation_index = 0
-
-    @step(0.8)
-    def filled_shot():
-        crop("06_inputs_and_output.png", panel_rect())
-
-    @step(1.5)
-    def add_folder_browser():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
-            bpy.ops.gcaio.add_folder('INVOKE_DEFAULT')
-
-    @step(1.0)
-    def add_folder_setup():
-        w, a = find_area('FILE_BROWSER')
-        space = a.spaces.active
-        space.show_region_toolbar = False
-        space.params.directory = ANIMATIONS.encode()
-
-    @step(1.0)
-    def add_folder_shot():
-        w, a = find_area('FILE_BROWSER')
-        shot("07_add_folder.png", w)
-        with ctx(w, a):
-            bpy.ops.file.cancel()
-
-    @step(1.0)
-    def validate():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
-            bpy.ops.gcaio.validate()
-
-    @step(1.0)
-    def validate_shot():
-        crop("08_check_files.png", panel_rect())
-
-    @step(2.5)
-    def export():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
-            print("EXPORT", bpy.ops.gcaio.merge_export('INVOKE_DEFAULT'))
-
-    @step(1.0)
-    def frame_result():
-        w, a = find_area('VIEW_3D', main)
-        print("SCENE NOW", main.scene.name)
-        set_view(a, (0.0, 0.0, 0.95), 6.0, (78, 0, 35), shift=1.25)
-
-    @step(1.0)
-    def result_shot():
-        crop("09_export_result.png", panel_rect())
-
-    @step(1.5)
-    def nla_workspace():
-        main.workspace = bpy.data.workspaces["Animation"]
-
-    @step(1.0)
-    def nla_setup():
-        print("AREAS", [(a.type, a.ui_type, a.x, a.y, a.width, a.height) for a in main.screen.areas])
-        w, a = find_area('DOPESHEET_EDITOR', main)
-        a.ui_type = 'NLA_EDITOR'
-        scene = main.scene
-        arm = next(o for o in scene.objects if o.type == 'ARMATURE')
-        strips = arm.animation_data.nla_tracks[0].strips
-        walk = strips["Walk_RootMotion"]
-        scene.frame_set(int((walk.frame_start + walk.frame_end) / 2))
-
-    @step(1.0)
-    def nla_frame():
-        for a in main.screen.areas:
-            if a.type == 'NLA_EDITOR':
-                with ctx(main, a):
-                    bpy.ops.nla.view_all()
-            elif a.type == 'VIEW_3D':
-                with ctx(main, a):
-                    bpy.ops.view3d.view_all()
-
-    @step(1.0)
-    def nla_shot():
-        shot("10_review_nla_takes.png")
-        main.workspace = bpy.data.workspaces["Layout"]
-
-    @step(1.5)
-    def problems_setup():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
-            bpy.ops.gcaio.back_to_scene()
-        s = settings()
-        s.animations.clear()
-        for name in ("Idle", "Skeleton_Only", "Two_Takes", "Other_Scale", "Other_Skeleton", "Text_Format", "Moved_Away"):
-            s.animations.add().filepath = os.path.join(DEMO, "Problem_Files", name + ".fbx")
-        s.output_fbx = os.path.join(DEMO, "Merged", "Problem_Test.fbx")
-        with ctx(w, a):
-            try:
-                print("PROBLEM EXPORT", bpy.ops.gcaio.merge_export('INVOKE_DEFAULT'))
-            except Exception as e:
-                print("problem export exc", e)
-
-    @step(1.0)
-    def problems_view():
-        w, a = find_area('VIEW_3D', main)
-        set_view(a, (0.0, 0.0, 0.95), 6.0, (78, 0, 35), shift=1.25)
-
-    @step(1.0)
-    def problems_shot():
-        crop("11_skipped_files_report.png", panel_rect())
-
-    @step(1.0)
-    def overwrite_prepare():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
-            bpy.ops.gcaio.back_to_scene()
-        restore_view(a, state["view"])
-        mouse(main, 560, 520)
-
-    @step(1.2)
-    def overwrite_invoke():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
-            print("OVERWRITE INVOKE", bpy.ops.gcaio.merge_export('INVOKE_DEFAULT'))
-
-    @step(0.8)
-    def overwrite_shot():
-        r = panel_rect()
-        crop("12_confirm_overwrite.png", (r[0] - 250, r[3] - 490, r[2], r[3]))
-        main.event_simulate(type='ESC', value='PRESS')
-
-    @step(0.8)
-    def overwrite_esc():
-        main.event_simulate(type='ESC', value='RELEASE')
-
-    @step(0.5)
-    def advanced_move():
-        mouse(main, 930, 950 - 528)
-
-    @step(0.3)
-    def advanced_press():
-        mouse(main, 930, 950 - 528, kind='LEFTMOUSE', value='PRESS')
-
-    @step(1.0)
-    def advanced_release():
-        mouse(main, 930, 950 - 528, kind='LEFTMOUSE', value='RELEASE')
-
-    @step(0.8)
-    def advanced_shot():
-        mouse(main, 500, 500)
-        crop("13_advanced_settings.png", panel_rect())
-
-# ---------------------------------------------------------------- mixamo
-# A real character and ten real clips from Mixamo, laid out as
-#     <root>\Mixamo\David_Tpose.fbx
-#     <root>\Mixamo\Animations\*.fbx
-#     <root>\Mixamo\Merged\          (empty)
-# Images are cropped to the part of the window each step is about.
-MIXAMO = os.path.join(ROOT, "Mixamo")
-if "mixamo" in PHASES:
-    def sidebar():
-        w, a = find_area('VIEW_3D', main)
-        return a, area_rect(a, 'UI')
-
-    @step(1.5)
-    def m_add_browser():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
-            bpy.ops.gcaio.add_animation('INVOKE_DEFAULT')
-
-    @step(1.0)
-    def m_add_setup():
-        w, a = find_area('FILE_BROWSER')
-        space = a.spaces.active
-        space.show_region_toolbar = False
-        space.params.directory = os.path.join(MIXAMO, "Animations", "").encode()
-
-    @step(1.0)
-    def m_add_select():
-        w, a = find_area('FILE_BROWSER')
-        with ctx(w, a):
-            bpy.ops.file.select_all(action='SELECT')
-
-    @step(1.0)
-    def m_add_shot():
-        w, a = find_area('FILE_BROWSER')
-        shot("02_select_mixamo_animations.png", w)
-
-    @step(1.2)
-    def m_add_execute():
-        w, a = find_area('FILE_BROWSER')
-        with ctx(w, a):
-            bpy.ops.file.execute()
-
-    @step(1.0)
-    def m_fill():
+    def t_fill():
         s = settings()
         s.tpose_fbx = os.path.join(MIXAMO, "David_Tpose.fbx")
         print("SUGGESTED", s.output_fbx)
         s.output_fbx = os.path.join(MIXAMO, "Merged", "David_All_Animations.fbx")
         s.active_animation_index = 0
-        mouse(main, 200, 200)
+        mouse(main, 300, 300)
 
     @step(1.0)
-    def m_filled_shot():
-        crop("03_panel_ready.png", sidebar()[1])
+    def t_filled_shot():
+        crop("08_panel_ready.png", panel_rect())
+        frame("03_ready.png")
 
     @step(1.5)
-    def m_validate():
-        w, a = find_area('VIEW_3D', main)
+    def t_folder_browser():
+        with ctx(main, view3d()):
+            bpy.ops.gcaio.add_folder('INVOKE_DEFAULT')
+
+    @step(1.0)
+    def t_folder_setup():
+        w, a = find_area('FILE_BROWSER')
+        space = a.spaces.active
+        space.show_region_toolbar = False
+        space.params.directory = ANIMS.encode()
+
+    @step(1.0)
+    def t_folder_shot():
+        w, a = find_area('FILE_BROWSER')
+        shot("07_add_folder.png", w)
         with ctx(w, a):
+            bpy.ops.file.cancel()
+
+    @step(1.5)
+    def t_validate():
+        with ctx(main, view3d()):
             bpy.ops.gcaio.validate()
 
     @step(1.0)
-    def m_validate_shot():
-        crop("04_check_files.png", sidebar()[1])
+    def t_validate_shot():
+        crop("09_check_files.png", panel_rect())
+        frame("04_checked.png")
 
     @step(6.0)
-    def m_export():
-        w, a = find_area('VIEW_3D', main)
-        with ctx(w, a):
+    def t_export():
+        with ctx(main, view3d()):
             print("EXPORT", bpy.ops.gcaio.merge_export('INVOKE_DEFAULT'))
 
     @step(1.5)
-    def m_frame():
-        w, a = find_area('VIEW_3D', main)
+    def t_frame():
         scene = main.scene
         print("SCENE NOW", scene.name)
-        arm = next(o for o in scene.objects if o.type == 'ARMATURE')
-        strip = arm.animation_data.nla_tracks[0].strips["Mma Kick"]
-        scene.frame_set(int(strip.frame_start + 0.45 * (strip.frame_end - strip.frame_start)))
-        for o in scene.objects:
-            o.select_set(o.type in {'ARMATURE', 'MESH'})
-        bpy.context.view_layer.objects.active = arm
-        space = a.spaces.active
-        space.overlay.show_bones = False
-        space.shading.type = 'MATERIAL'
-        set_view(a, (0.0, 0.0, 0.9), 3.6, (80, 0, 30), shift=0.75)
-        for o in scene.objects:
-            o.select_set(False)
+        kick = strip("Mma Kick")
+        scene.frame_set(int(kick.frame_start + 0.45 * (kick.frame_end - kick.frame_start)))
+        show_character(scene)
+        set_view(view3d(), (0.0, 0.0, 0.9), 3.6, (80, 0, 30), shift=0.75)
 
-    @step(5.0)
-    def m_result_wait():
+    @step(6.0)
+    def t_result_wait():
         pass  # material preview compiles its shaders
 
     @step(1.0)
-    def m_result_shot():
-        a, ui = sidebar()
-        crop("05_merged_result.png", area_rect(a))
+    def t_result_shot():
+        crop("10_merged_result.png", area_rect(view3d()))
+        frame("05_result.png")
+        # Then play part of three takes for the animated picture.
+        state["play"] = []
+        for name, count in (("Mma Kick", 48), ("Hip Hop Dancing", 60), ("Waving", 16)):
+            st = strip(name)
+            first = int(st.frame_start)
+            state["play"] += [first + i for i in range(0, min(count, int(st.frame_end - st.frame_start)), 2)]
+        state["play_i"] = 0
+        main.scene.frame_set(state["play"][0])
+
+    for _ in range(70):
+        @step(0.25)
+        def t_play():
+            i = state["play_i"]
+            if i >= len(state["play"]):
+                return
+            crop(os.path.join("workflow", "play_%03d.png" % i), area_rect(view3d()))
+            state["play_i"] = i + 1
+            if i + 1 < len(state["play"]):
+                main.scene.frame_set(state["play"][i + 1])
 
     @step(1.5)
-    def m_nla_workspace():
+    def t_nla_workspace():
         main.workspace = bpy.data.workspaces["Animation"]
 
     @step(1.0)
-    def m_nla_setup():
+    def t_nla_setup():
         w, a = find_area('DOPESHEET_EDITOR', main)
         a.ui_type = 'NLA_EDITOR'
-        scene = main.scene
-        arm = next(o for o in scene.objects if o.type == 'ARMATURE')
-        strip = arm.animation_data.nla_tracks[0].strips["Hip Hop Dancing"]
-        scene.frame_set(int((strip.frame_start + strip.frame_end) / 2))
+        dance = strip("Hip Hop Dancing")
+        main.scene.frame_set(int((dance.frame_start + dance.frame_end) / 2))
         for area in main.screen.areas:
             if area.type == 'VIEW_3D':
                 area.spaces.active.overlay.show_bones = False
                 area.spaces.active.shading.type = 'MATERIAL'
 
     @step(1.0)
-    def m_nla_frame():
+    def t_nla_frame():
         for a in main.screen.areas:
             if a.type == 'NLA_EDITOR':
                 with ctx(main, a):
@@ -615,16 +474,86 @@ if "mixamo" in PHASES:
                     bpy.ops.view3d.view_all()
 
     @step(5.0)
-    def m_nla_wait():
+    def t_nla_wait():
         pass
 
     @step(1.0)
-    def m_nla_shot():
+    def t_nla_shot():
         nla = next(a for a in main.screen.areas if a.type == 'NLA_EDITOR')
         views = [a for a in main.screen.areas if a.type == 'VIEW_3D']
         big = max(views, key=lambda a: a.width * a.height)
-        crop("06_review_nla_takes.png", union(area_rect(nla), area_rect(big)))
+        crop("11_review_nla_takes.png", union(area_rect(nla), area_rect(big)))
         main.workspace = bpy.data.workspaces["Layout"]
+
+    @step(6.0)
+    def t_problems():
+        with ctx(main, view3d()):
+            bpy.ops.gcaio.back_to_scene()
+        s = settings()
+        s.animations.clear()
+        for name in PROBLEM_FILES:
+            s.animations.add().filepath = os.path.join(PROBLEMS, name + ".fbx")
+        s.output_fbx = os.path.join(MIXAMO, "Merged", "Problem_Test.fbx")
+        with ctx(main, view3d()):
+            print("PROBLEM EXPORT", bpy.ops.gcaio.merge_export('INVOKE_DEFAULT'))
+
+    @step(1.0)
+    def t_problems_view():
+        show_character(main.scene)
+        set_view(view3d(), (0.0, 0.0, 0.9), 3.6, (80, 0, 30), shift=0.75)
+        mouse(main, 300, 300)
+
+    @step(1.0)
+    def t_problems_shot():
+        crop("12_skipped_files_report.png", panel_rect())
+
+    @step(1.0)
+    def t_overwrite_prepare():
+        with ctx(main, view3d()):
+            bpy.ops.gcaio.back_to_scene()
+        restore_view(view3d(), state["view"])
+        mouse(main, 600, 600)
+
+    @step(1.2)
+    def t_overwrite_invoke():
+        with ctx(main, view3d()):
+            print("OVERWRITE INVOKE", bpy.ops.gcaio.merge_export('INVOKE_DEFAULT'))
+
+    @step(0.8)
+    def t_overwrite_shot():
+        r = panel_rect()
+        crop("13_confirm_overwrite.png", (r[0] - 300, r[3] - 560, r[2], r[3]))
+        main.event_simulate(type='ESC', value='PRESS')
+
+    @step(0.8)
+    def t_overwrite_esc():
+        main.event_simulate(type='ESC', value='RELEASE')
+
+    def advanced_header():
+        # Where the Advanced Settings header is drawn at interface scale 1.15 in the
+        # 1700 x 1150 window, measured from the top left corner of the sidebar.
+        r = panel_rect()
+        return r[0] + 96, r[3] - 504
+
+    @step(0.5)
+    def t_advanced_move():
+        mouse(main, *advanced_header())
+
+    @step(0.3)
+    def t_advanced_press():
+        mouse(main, *advanced_header(), kind='LEFTMOUSE', value='PRESS')
+
+    @step(1.0)
+    def t_advanced_release():
+        mouse(main, *advanced_header(), kind='LEFTMOUSE', value='RELEASE')
+
+    @step(0.8)
+    def t_advanced_away():
+        mouse(main, 300, 300)
+
+    @step(1.0)
+    def t_advanced_shot():
+        crop("14_advanced_settings.png", panel_rect())
 
 @step(0)
 def quit_blender():

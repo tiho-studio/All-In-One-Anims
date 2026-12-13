@@ -21,7 +21,8 @@ import sys
 
 import bpy
 
-FIXTURE_VERSION = 5
+FIXTURE_VERSION = 6
+TEXTURE_NAME = "Skin_Tex"
 
 BONES = (
     # name, head, tail, parent
@@ -142,6 +143,19 @@ def build_rig(variant=None, with_mesh=False):
         mesh.update()
         material = bpy.data.materials.new("Skin_Mat")
         material.diffuse_color = (0.8, 0.45, 0.2, 1.0)
+        if with_mesh:
+            # A texture stored inside the FBX, the way Mixamo and other tools ship
+            # characters, so the tests can check that it reaches the merged file.
+            texture = bpy.data.images.new(TEXTURE_NAME, 4, 4)
+            texture.pixels.foreach_set([0.8, 0.45, 0.2, 1.0] * 16)
+            texture.file_format = 'PNG'
+            texture.pack()
+            material.use_nodes = True
+            nodes = material.node_tree.nodes
+            shader = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
+            image_node = nodes.new("ShaderNodeTexImage")
+            image_node.image = texture
+            material.node_tree.links.new(image_node.outputs["Color"], shader.inputs["Base Color"])
         mesh.materials.append(material)
         body = bpy.data.objects.new("Body", mesh)
         scene.collection.objects.link(body)
@@ -210,7 +224,8 @@ def generate(folder):
     os.makedirs(folder, exist_ok=True)
     bpy.ops.export_scene.fbx(
         filepath=os.path.join(folder, "Character_Tpose.fbx"), check_existing=False,
-        object_types={'ARMATURE', 'MESH'}, add_leaf_bones=False, bake_anim=False)
+        object_types={'ARMATURE', 'MESH'}, add_leaf_bones=False, bake_anim=False,
+        path_mode='COPY', embed_textures=True)
 
     # Compatible animation-only clips.
     for relative, clip in CLIPS.items():

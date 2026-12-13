@@ -1,6 +1,6 @@
 # User manual
 
-**Game Character All in One** 2.1.0, a free Blender add-on by [tiho.studio](https://tiho.studio/).
+**Game Character All in One** 2.1.1, a free Blender add-on by [tiho.studio](https://tiho.studio/).
 
 Blender sidebar tab: **All in One FBX Character**. Panel: **Game Character All in One**.
 
@@ -15,13 +15,15 @@ Input:
 - one **character FBX**: mesh, skin weights and skeleton, in T-pose;
 - any number of **animation FBX files** for the same skeleton.
 
-Output: one FBX with the character's mesh, skin, skeleton and materials, plus one animation take for each animation file that could be used. Each take is named after its file.
+Output: one FBX with the character's mesh, skin, skeleton, materials and textures, plus one animation take for each animation file that could be used. Each take is named after its file.
+
+![David playing all ten takes of a merged file](media/all_takes.gif)
 
 It is a merging tool, not a retargeter. It does not rename bones or adapt motion to a different skeleton.
 
 ## The panel
 
-![The panel with every section visible](screenshots/13_advanced_settings.png)
+![The panel with every section visible](screenshots/14_advanced_settings.png)
 
 *The whole panel, with Advanced Settings open.*
 
@@ -143,6 +145,11 @@ Movement on a root bone, or on the skeleton object itself, is carried over as it
 - An existing output file is replaced only after you confirm.
 - With **Keep Result for Review** on, the merged character stays in a scene named **All in One Result**. That scene and its contents are replaced at the next export. Do not build your own work in it.
 
+### The written file
+
+- Z up, like 3ds Max, in the units of the character file. Applications that use Y up, such as Unity, convert it when they import it.
+- Textures stored inside the character FBX, or used by its materials, are stored inside the merged FBX, so other programs find them. 3ds Max unpacks them into a folder next to the file (`<name>.fbm`).
+
 ### Verification
 
 After writing, the add-on reads the file back and checks that:
@@ -184,7 +191,9 @@ If a check fails, the file is discarded and **Results** shows an error.
 
 **File > Import > Import**, then **Animation > Extra Options > Animation Take** in the FBX dialog lists the takes by name. 3ds Max loads one take per import. To add another take to a character already in the scene, import again with **File content** set to **Add and update animation**.
 
-Tested: 3ds Max 2027 lists the takes of a merged file by their file names, and an imported take moves exactly like its source clip. See the [Mixamo tutorial](MIXAMO_TUTORIAL.md) and [Test results](TEST_RESULTS.md).
+Tested with a Mixamo character: 3ds Max 2027 lists the takes by their file names, and an imported take stands upright, shows its textures and moves exactly like its source clip. See the [full tutorial](FULL_TUTORIAL.md#10-open-the-file-in-3ds-max) and [Test results](TEST_RESULTS.md#3-3ds-max).
+
+![David playing the Mma Kick take in 3ds Max](media/3ds_max_take.gif)
 
 ### Unity and Unreal Engine
 
@@ -215,7 +224,7 @@ The list order is the order on the review timeline. Applications usually sort th
 Two files had the same name. Rename one of them and export again.
 
 **Are textures included?**
-Materials and their links to texture files are passed through by Blender's FBX importer and exporter. Textures are not embedded in the merged file. Keep the texture files where the character FBX expects them.
+Yes. The textures of the character are stored inside the merged FBX (since version 2.1.1). The file gets larger by the size of the textures: the Mixamo example is 57 MB.
 
 **Does it send any data anywhere?**
 No. It makes no network requests.
@@ -230,6 +239,5 @@ Yes. It is free of charge and released under the GPL, version 3 or later.
 - Only bone animation, and animation of the skeleton object, is transferred. Shape-key (morph) animation, and animation of cameras or other objects in a clip, is not.
 - Text (ASCII) FBX and FBX older than version 7.1 cannot be used.
 - Take names are limited to 63 bytes.
-- Textures are not embedded.
 - If your `.blend` already contains an object with the same name as one in the character FBX, the merged file gets that object as `Name.001`. A warning tells you; use a new, empty Blender file to avoid it.
-- Tested on Blender 5.3.0 on Windows (and in the background on Linux), with synthetic test characters and one real Mixamo character with ten Mixamo animations. Real Character Creator, AccuRig and Cascadeur files, older Blender versions, macOS, Linux desktops, Unity and Unreal have not been tested. See [Test results](TEST_RESULTS.md).
+- Tested on Blender 5.3.0 on Windows (and in the background on Linux), with synthetic test characters and a real Mixamo character with ten Mixamo animations. Real Character Creator, AccuRig and Cascadeur files, older Blender versions, macOS, Linux desktops, Unity and Unreal have not been tested. See [Test results](TEST_RESULTS.md).

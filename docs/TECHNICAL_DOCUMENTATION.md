@@ -1,6 +1,6 @@
 # Technical documentation
 
-**Game Character All in One** 2.1.0, by [tiho.studio](https://tiho.studio/). This page is for developers.
+**Game Character All in One** 2.1.1, by [tiho.studio](https://tiho.studio/). This page is for developers.
 
 ## Layout
 
@@ -11,6 +11,8 @@ scripts/build.py             Builds dist/game_character_all_in_one.py and the ex
 scripts/capture_screenshots.py  Drives a real Blender window to make the documentation screenshots.
 scripts/max_list_takes.ps1   Reads the take list from the 3ds Max FBX import dialog; with -Take, imports
                              that take and records a viewport picture and bone positions.
+scripts/render_takes.py      Renders every take of a merged FBX in Blender (Cycles), for the animated pictures.
+scripts/make_gifs.py         Assembles the animated pictures in docs/media/ from rendered and captured frames.
 scripts/build_docs.py        Builds the offline HTML manual docs/manual/index.html from the Markdown.
 tests/fixtures.py            Generates the synthetic character and clips.
 tests/run_tests.py           Integration tests (run inside Blender).
@@ -48,13 +50,17 @@ The add-on is one file on purpose: the standalone `.py` that artists install is 
    - if the rest pose differs, `rebake_action` rebuilds the clip (see below); otherwise the imported Action is kept and, if the frame rate differs, `retime_fcurves` scales its key times;
    - everything else that import created is removed with `remove_data_since`.
 5. **NLA.** `add_take_strip` puts each Action on one track as a strip named after the take, `repeat = 1`, `extrapolation = 'NOTHING'`, `blend_type = 'REPLACE'`, with its Action Slot assigned explicitly. Strips are laid out one after another.
-6. **Export** to `<output stem>.gcaio_tmp.fbx` with `bake_anim_use_nla_strips=True`, `bake_anim_use_all_actions=False`, one sample per frame and no simplification.
+6. **Export** to `<output stem>.gcaio_tmp.fbx` with `bake_anim_use_nla_strips=True`, `bake_anim_use_all_actions=False`, one sample per frame and no simplification, Z up (`axis_up='Z'`, `axis_forward='Y'`) and the textures embedded (`path_mode='COPY'`, `embed_textures=True`).
 7. **Verification.** `verify_output` reads the temporary file with the FBX reader and compares take names, count, curve presence, durations, bone count and skin count with what was accepted.
 8. **Commit.** `os.replace(temp, output)`. Then either the working scene becomes the review scene (its datablocks get the `gcaio_owned` tag) or everything created since the snapshot is removed.
 
 A `finally` block removes the temporary file, restores the window's scene and deletes all new datablocks whenever the run did not both succeed and keep its result.
 
 ## Why NLA strips
+
+**Why Z up.** Every take keys the armature object's transform as well as the bones; Blender's exporter does that for each object that has the strip's animation. 3ds Max stands a Y-up file up by rotating its top-level objects, and an animated take then replaces that rotation with its own keys, so the character lies on its back. A Z-up file needs no rotation in 3ds Max. Blender, and applications that use Y up, convert a Z-up file on import. `test_output_is_z_up` checks the axis; the 3ds Max result is in [TEST_RESULTS.md](TEST_RESULTS.md#3-3ds-max).
+
+**Why the textures are embedded.** Blender's FBX importer packs textures that a file carries inside it into the .blend data, and keeps their original paths. Without embedding, the exporter would write those paths only, which for Mixamo files point to folders on Mixamo's servers. `test_embedded_texture_carried_into_output` checks that the texture data reaches the output and that no loose files are written.
 
 Blender's FBX exporter (`io_scene_fbx/export_fbx_bin.py`, `fbx_animations`) has three animation modes. With `bake_anim_use_nla_strips` it mutes every strip, then un-mutes one at a time and bakes the scene over that strip's frame range into an AnimStack named after the strip, starting at time zero. With neither NLA strips nor all-actions it writes one scene-wide stack instead. Using NLA strips only, with exactly one strip per clip and no active Action, gives exactly one stack per clip and nothing else. The tests confirm this by parsing the output.
 
@@ -115,7 +121,7 @@ Settings are a `PropertyGroup` on the scene (`Scene.gcaio_settings`), saved with
 python scripts/build.py --blender "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 ```
 
-writes `dist/game_character_all_in_one.py` and `dist/game_character_all_in_one-2.1.0.zip`. `dist/` is not committed.
+writes `dist/game_character_all_in_one.py` and `dist/game_character_all_in_one-2.1.1.zip`. `dist/` is not committed.
 
 ## Documentation build
 
@@ -126,7 +132,20 @@ python scripts/build_docs.py --check                           fails if it is ou
 python scripts/build_docs.py --standalone dist/Game_Character_All_in_One_Manual.html
 ```
 
-The script joins `README.md`, the pages in `docs/` and `CHANGELOG.md` in reading order into one page with a chapter list. Links between Markdown pages become links inside the page, links to other repository files become GitHub links, and the build stops on a link to a missing file, section or image. The page has inline styles and a few lines of inline script, loads nothing from the internet and leaves out the README status badges for that reason. The `--standalone` file embeds the screenshots, so it is one file that can be attached to a release.
+The script joins `README.md`, the pages in `docs/` and `CHANGELOG.md` in reading order into one page with a chapter list. Links between Markdown pages become links inside the page, links to other repository files become GitHub links, and the build stops on a link to a missing file, section or image. The page has inline styles and a few lines of inline script, loads nothing from the internet and leaves out the README status badges for that reason. The `--standalone` file embeds the screenshots and animated pictures, so it is one file that can be attached to a release.
+
+## Documentation pictures
+
+The tutorials use a real Mixamo character and ten Mixamo clips. Those files may not be redistributed, so they are not in the repository; the layout they need is in the docstring of `scripts/capture_screenshots.py`.
+
+```text
+blender --enable-event-simulate -p 40 40 1700 1150 --python scripts/capture_screenshots.py -- <out> Q:\ tutorial
+powershell -File scripts/max_list_takes.ps1 -Fbx <merged.fbx> -OutDir <out> -Take "Mma Kick" -Frame 22 -SequenceEnd 48
+blender -b --factory-startup --python scripts/render_takes.py -- <merged.fbx> <renders>
+python scripts/make_gifs.py --renders <renders> --workflow <out>\workflow --max <out> --out docs/media
+```
+
+The first command makes the Blender screenshots and the frames of the workflow animation. The second reads the take list in 3ds Max, imports one take, and saves a picture of it and a frame sequence. The third renders every take of the merged file. The fourth (needs Pillow) builds `all_takes.gif`, `workflow.gif` and `3ds_max_take.gif`. Look at every picture before committing it.
 
 ## Tests
 
@@ -138,7 +157,7 @@ set BLENDER_USER_RESOURCES=<empty temporary folder>
 blender -b --factory-startup --python tests/test_install.py
 ```
 
-`tests/fixtures.py` builds an eight-bone box character and about thirty clips, and writes `truth.json` with the armature-space matrix of every bone on every frame. The tests re-import each merged file and compare every take with the truth of its own source clip, and with the truth of a different clip to prove the takes are not copies of each other. Fixtures and outputs go to `tests/_fixtures/` and `tests/_output/`, which are not committed.
+`tests/fixtures.py` builds an eight-bone character (boxes, with an embedded texture) and about thirty clips, and writes `truth.json` with the armature-space matrix of every bone on every frame. The tests re-import each merged file and compare every take with the truth of its own source clip, and with the truth of a different clip to prove the takes are not copies of each other. Fixtures and outputs go to `tests/_fixtures/` and `tests/_output/`, which are not committed.
 
 Results of the last full run are in [TEST_RESULTS.md](TEST_RESULTS.md).
 
@@ -146,6 +165,6 @@ Results of the last full run are in [TEST_RESULTS.md](TEST_RESULTS.md).
 
 1. Change the version in `bl_info` and in `blender_manifest.toml`, and add a section to `CHANGELOG.md`.
 2. Run both test scripts. Both must pass.
-3. If the interface changed, re-capture the screenshots with `scripts/capture_screenshots.py` and look at every image before committing.
+3. If the interface or the output changed, make the pictures again (see [Documentation pictures](#documentation-pictures)) and look at every one before committing.
 4. Rebuild the manual with `python scripts/build_docs.py` and commit it.
 5. Build, and attach `dist/game_character_all_in_one.py`, `dist/game_character_all_in_one-<version>.zip` and the standalone manual (`--standalone dist/Game_Character_All_in_One_Manual.html`) to a GitHub release. The CI run also uploads all three as a workflow artifact.

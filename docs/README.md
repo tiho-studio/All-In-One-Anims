@@ -11,13 +11,12 @@ The same documentation is available as one offline page: open [`manual/index.htm
 | [Quick start](QUICK_START.md) | 1 minute | Everything on one page: what you need, setup, use |
 | [Quick setup](QUICK_SETUP.md) | 1 minute | Install and enable the add-on, with pictures |
 | [Quick tutorial](QUICK_TUTORIAL.md) | 5 minutes | Your first merged FBX, with pictures |
-| [Mixamo tutorial](MIXAMO_TUTORIAL.md) | 15 minutes | A real example from Mixamo download to 3ds Max |
 
 ## Learn and look up
 
 | Page | What it covers |
 |---|---|
-| [Full tutorial](FULL_TUTORIAL.md) | Every step and option, from preparing files to checking the result in 3ds Max |
+| [Full tutorial](FULL_TUTORIAL.md) | A real Mixamo character and ten animations, every step and option, up to 3ds Max |
 | [Installation](INSTALLATION.md) | Both download types, updating, removing, moving from version 2.0 |
 | [User manual](USER_MANUAL.md) | Every control, the rules the add-on follows, preparing files, FAQ, limits |
 | [Troubleshooting](TROUBLESHOOTING.md) | Every message and what to do about it |
@@ -31,4 +30,4 @@ The same documentation is available as one offline page: open [`manual/index.htm
 | [Changelog](../CHANGELOG.md) | Version history |
 | [Contributing](../CONTRIBUTING.md) | Reporting problems and working on the code |
 
-All screenshots are real captures from Blender 5.3, 3ds Max 2027 and the Mixamo website, listed in [Test results](TEST_RESULTS.md#5-screenshots).
+All pictures are real captures from Blender 5.3, 3ds Max 2027 and the Mixamo website, or renders of a merged file, listed in [Test results](TEST_RESULTS.md#5-screenshots-and-animated-pictures).

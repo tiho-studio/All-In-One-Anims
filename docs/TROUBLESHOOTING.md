@@ -4,9 +4,9 @@
 
 Start with the **Results** section of the panel. Every problem is listed there with its reason. **Copy Report** copies the full text, which is the most useful thing to include when you ask for help.
 
-![The Results panel listing skipped files with their reasons](screenshots/11_skipped_files_report.png)
+![The Results panel listing skipped files with their reasons](screenshots/12_skipped_files_report.png)
 
-*Skipped files and their reasons. The clip that could be used was still exported.*
+*Five problem files next to one good Mixamo clip. The good clip was still exported. What each file was is explained in the [full tutorial](FULL_TUTORIAL.md#11-when-files-are-skipped).*
 
 ## Messages about a skipped file
 
@@ -76,6 +76,12 @@ The export still happened. Decide whether the result is what you want.
 
 **The take list in my application shows something else.**
 Make sure you opened the newly written file. Check the list in the 3ds Max FBX import dialog (**Animation > Extra Options > Animation Take**), not in Windows 3D Viewer, whose animation menu shows its own effects.
+
+**The character lies on its back in 3ds Max.**
+Files from version 2.1.0 were Y up, and 3ds Max laid the animated character down. Version 2.1.1 writes Z-up files. Update the add-on ([Installation](INSTALLATION.md)) and merge again.
+
+**The character is plain white or grey in 3ds Max.**
+Files from version 2.1.0 did not contain the textures. Update to 2.1.1 and merge again; the textures are then inside the file. 3ds Max unpacks them into a folder next to the file (`<name>.fbm`). If you still see no textures, set the viewport to show materials with maps.
 
 **3ds Max only loads one animation.**
 That is how its FBX import works: one take per import. Choose the take in the dialog. Import again with **Add and update animation** for the next one.

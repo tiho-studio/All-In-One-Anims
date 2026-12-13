@@ -49,7 +49,9 @@ python -m pip install markdown==3.10.2
 python scripts/build_docs.py
 ```
 
-The build fails on a broken link or a missing image. CI fails if the committed manual is out of date. `python scripts/build_docs.py --standalone <file>` writes a single HTML file with the screenshots embedded, for attaching to a release.
+The build fails on a broken link or a missing image. CI fails if the committed manual is out of date. `python scripts/build_docs.py --standalone <file>` writes a single HTML file with the pictures embedded, for attaching to a release.
+
+The pictures show a real Mixamo character; how to make them again is in [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md#documentation-pictures).
 
 ## Rules
 
@@ -65,6 +67,6 @@ The build fails on a broken link or a missing image. CI fails if the committed m
 
 - One topic per pull request.
 - Describe what changed and how you tested it, with the Blender version.
-- If the panel changed, include new screenshots made with `scripts/capture_screenshots.py`.
+- If the panel changed, include new pictures made as described in [Documentation pictures](docs/TECHNICAL_DOCUMENTATION.md#documentation-pictures).
 
 By contributing you agree that your contribution is licensed under the [GPL-3.0-or-later](LICENSE).

@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "game_character_all_in_one"
-version = "2.1.0"
+version = "2.1.1"
 name = "Game Character All in One"
 tagline = "Merge one skinned character with many animation FBX files"
 maintainer = "tiho.studio"

@@ -28,7 +28,7 @@ scale with the base character.
 bl_info = {
     "name": "Game Character All in One",
     "author": "tiho.studio",
-    "version": (2, 1, 0),
+    "version": (2, 1, 1),
     "blender": (5, 3, 0),
     "location": "View3D > Sidebar > All in One FBX Character",
     "description": "Free FBX animation merger by tiho.studio. Combine one skinned "
@@ -1101,8 +1101,16 @@ def export_fbx(filepath, settings):
         bake_anim_force_startend_keying=True,
         bake_anim_step=1.0,
         bake_anim_simplify_factor=0.0,
-        path_mode='AUTO',
-        embed_textures=False,
+        # Z up, like 3ds Max. Every take keys the armature object; in a Y-up file
+        # those keys replace the rotation 3ds Max adds to turn the file upright, and
+        # the character would lie on its back. A Z-up file needs no such rotation.
+        axis_up='Z',
+        axis_forward='Y',
+        # Store the textures inside the FBX. Characters from Mixamo and similar
+        # tools carry their textures inside the file; a path to them would point
+        # to a folder that does not exist on this computer.
+        path_mode='COPY',
+        embed_textures=True,
         use_custom_props=False,
     )
     if "FINISHED" not in result:

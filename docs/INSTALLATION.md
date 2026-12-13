@@ -11,7 +11,7 @@ Both files hold the same add-on. Pick one. They are attached to the [latest rele
 | File | Use it when |
 |---|---|
 | `game_character_all_in_one.py` | You want the simplest install. This is the usual choice. |
-| `game_character_all_in_one-2.1.0.zip` | You prefer Blender's extension system (**Get Extensions**). Do not unzip it. |
+| `game_character_all_in_one-2.1.1.zip` | You prefer Blender's extension system (**Get Extensions**). Do not unzip it. |
 
 Do not install both. Two copies cannot be enabled at the same time; the second one refuses to load and tells you why.
 
@@ -47,7 +47,7 @@ Do not install both. Two copies cannot be enabled at the same time; the second o
 
 1. **Edit > Preferences > Get Extensions**.
 2. Click the **⌄** button at the top right and choose **Install from Disk...**
-3. Select `game_character_all_in_one-2.1.0.zip`. It is enabled when the install finishes.
+3. Select `game_character_all_in_one-2.1.1.zip`. It is enabled when the install finishes.
 
 ## Update
 

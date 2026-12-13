@@ -12,7 +12,10 @@
     With -Take, it instead chooses that take in the dialog, clicks OK so 3ds Max
     imports the file with that take, moves the time slider into the take and saves
     a picture of the viewport (max_take_<name>.png) and the imported frame range
-    (max_take_<name>.txt) before 3ds Max quits.
+    (max_take_<name>.txt) before 3ds Max quits. The viewport shows the materials
+    with their texture maps. With -SequenceEnd it also saves one picture every
+    -SequenceStep frames from frame 0 to that frame (max_seq_<name>_<frame>.png),
+    for an animated picture of the take.
 
     3ds Max appears on screen while this runs. Leave the mouse and keyboard alone
     until it has finished (about one minute).
@@ -30,6 +33,8 @@ param(
     [string]$Max = "C:\Program Files\Autodesk\3ds Max 2027\3dsmax.exe",
     [string]$Take = "",
     [int]$Frame = -1,
+    [int]$SequenceEnd = -1,
+    [int]$SequenceStep = 2,
     [string[]]$Probe = @("Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot"),
     [int]$TimeoutSeconds = 240
 )
@@ -84,12 +89,14 @@ if ($Take) {
         "hideByCategory.helpers = true",
         "hideByCategory.bones = true",
         "viewport.setLayout #layout_1",
-        # With the default axis settings the character stands along the Y axis in
-        # 3ds Max, so the top view looks at it from the front.
-        "viewport.setType #view_top",
+        "viewport.setType #view_front",
         "viewport.setType #view_persp_user",
         "viewport.SetRenderLevel #smoothhighlights",
         "viewport.setShowEdgeFaces false",
+        # Show the imported materials with their texture maps.
+        "for o in geometry where o.material != undefined do (ms = if classof o.material == Multimaterial then o.material.materialList else #(o.material); for m in ms where m != undefined do try (showTextureMap m true) catch ())",
+        "try (vs = NitrousGraphicsManager.GetActiveViewportSetting(); vs.VisualStyleMode = #Realistic) catch ()",
+        "try (viewport.setGridVisibility (viewport.activeViewport) false) catch ()",
         "max zoomext sel all",
         $(if ($Frame -ge 0) { "sliderTime = $Frame" } else { "sliderTime = (animationRange.start + animationRange.end) / 2" }),
         "max views redraw",
@@ -97,6 +104,10 @@ if ($Take) {
         "gcaioDib.filename = @`"$picture`"",
         "save gcaioDib"
     )
+    if ($SequenceEnd -ge 0) {
+        $prefix = Join-Path $OutDir "max_seq_$($safe)_"
+        $lines += "for f = 0 to $SequenceEnd by $SequenceStep do (sliderTime = f; max views redraw; d = gw.getViewportDib(); d.filename = @`"$prefix`" + (formattedPrint f format:`"03d`") + `".png`"; save d)"
+    }
 }
 $lines += "quitMax #noPrompt"
 $lines | Set-Content -Encoding ascii $script
