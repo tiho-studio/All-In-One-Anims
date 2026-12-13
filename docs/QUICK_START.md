@@ -16,7 +16,7 @@ You give it one skinned T-pose character FBX and any number of animation FBX fil
 
 ## Set it up (once)
 
-1. Download `game_character_all_in_one.py`.
+1. Download [game_character_all_in_one.py](https://github.com/tiho-studio/All-In-One-Anims/releases/latest/download/game_character_all_in_one.py) (always the newest version).
 2. Blender: **Edit > Preferences > Add-ons > ⌄ > Install from Disk...**, pick the file.
 3. Tick **Game Character All in One**.
 
@@ -34,7 +34,7 @@ With pictures: [Quick tutorial](QUICK_TUTORIAL.md).
 
 ## What you get
 
-![The Results panel after merging four clips](screenshots/09_export_result.png)
+![A Mixamo character after merging ten animations, with the Results panel](screenshots/mixamo/05_merged_result.png)
 
 - The merged FBX at the output path, read back and verified before it was saved there.
 - A scene named **All in One Result** to play the takes. **Back to My Scene** returns to your own scene, which was not changed.
@@ -44,6 +44,7 @@ With pictures: [Quick tutorial](QUICK_TUTORIAL.md).
 
 | I want to... | Read |
 |---|---|
+| Follow a real example from Mixamo to 3ds Max | [Mixamo tutorial](MIXAMO_TUTORIAL.md) |
 | Install, update or remove the add-on | [Installation](INSTALLATION.md) |
 | Learn every step and option | [Full tutorial](FULL_TUTORIAL.md) |
 | Look up a control or a rule | [User manual](USER_MANUAL.md) |

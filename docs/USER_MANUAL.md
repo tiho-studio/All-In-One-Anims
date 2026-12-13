@@ -184,7 +184,7 @@ If a check fails, the file is discarded and **Results** shows an error.
 
 **File > Import > Import**, then **Animation > Extra Options > Animation Take** in the FBX dialog lists the takes by name. 3ds Max loads one take per import. To add another take to a character already in the scene, import again with **File content** set to **Add and update animation**.
 
-Tested: 3ds Max 2027 lists the takes of a merged file by their file names. See [Test results](TEST_RESULTS.md).
+Tested: 3ds Max 2027 lists the takes of a merged file by their file names, and an imported take moves exactly like its source clip. See the [Mixamo tutorial](MIXAMO_TUTORIAL.md) and [Test results](TEST_RESULTS.md).
 
 ### Unity and Unreal Engine
 
@@ -232,4 +232,4 @@ Yes. It is free of charge and released under the GPL, version 3 or later.
 - Take names are limited to 63 bytes.
 - Textures are not embedded.
 - If your `.blend` already contains an object with the same name as one in the character FBX, the merged file gets that object as `Name.001`. A warning tells you; use a new, empty Blender file to avoid it.
-- Tested on Blender 5.3.0 on Windows only, with synthetic test characters. Real Character Creator, AccuRig and Cascadeur files, older Blender versions, macOS, Linux, Unity and Unreal have not been tested. See [Test results](TEST_RESULTS.md).
+- Tested on Blender 5.3.0 on Windows (and in the background on Linux), with synthetic test characters and one real Mixamo character with ten Mixamo animations. Real Character Creator, AccuRig and Cascadeur files, older Blender versions, macOS, Linux desktops, Unity and Unreal have not been tested. See [Test results](TEST_RESULTS.md).

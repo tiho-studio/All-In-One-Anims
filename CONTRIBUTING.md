@@ -45,7 +45,7 @@ To try your changes by hand, install `dist/game_character_all_in_one.py` in Blen
 The Markdown files in `docs/`, `README.md` and `CHANGELOG.md` are the source. The offline manual, `docs/manual/index.html`, is built from them and committed so that a downloaded copy of the repository can be read without internet:
 
 ```text
-python -m pip install markdown
+python -m pip install markdown==3.10.2
 python scripts/build_docs.py
 ```
 

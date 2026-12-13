@@ -34,6 +34,11 @@ Preparation (so that no personal path shows up in the images):
 
        blender --enable-event-simulate -p 40 40 1600 950 --python scripts/capture_screenshots.py -- <output folder> <demo root, e.g. Q:\> install panel
 
+Phase ``mixamo`` makes the images of docs/MIXAMO_TUTORIAL.md from a real Mixamo
+character laid out as <root>\Mixamo\David_Tpose.fbx, <root>\Mixamo\Animations\*.fbx
+and an empty <root>\Mixamo\Merged\ (Mixamo files may not be redistributed, so they
+are not in the repository). Use a 1700 x 1150 window for it.
+
 The mouse positions used for the two real clicks (sidebar edge drag, Advanced
 Settings header) assume that 1600 x 950 window and interface scale 1.0. Look at
 every image before committing it.
@@ -69,6 +74,45 @@ def shot(name, window=None):
     with bpy.context.temp_override(window=window, area=area):
         bpy.ops.screen.screenshot(filepath=os.path.join(OUT, name))
     print("SHOT", name, window.width, window.height)
+
+def area_rect(area, kind=None):
+    """(x0, y0, x1, y1) of an area, or of one of its regions, in window pixels from the bottom left."""
+    if kind:
+        r = region_of(area, kind)
+        return (r.x, r.y, r.x + r.width, r.y + r.height)
+    return (area.x, area.y, area.x + area.width, area.y + area.height)
+
+def panel_rect():
+    """The sidebar of the main 3D Viewport, where the add-on's panel is."""
+    w, a = find_area('VIEW_3D', main)
+    return area_rect(a, 'UI')
+
+def union(*rects):
+    return (min(r[0] for r in rects), min(r[1] for r in rects), max(r[2] for r in rects), max(r[3] for r in rects))
+
+def crop(name, rect, window=None, margin=4):
+    """Screenshot of the window, cut down to one rectangle so the image shows only what the step is about."""
+    import numpy
+    window = window or main
+    full = os.path.join(OUT, "_full_" + name)
+    shot("_full_" + name, window)
+    image = bpy.data.images.load(full)
+    w, h = image.size
+    pixels = numpy.empty(w * h * 4, dtype=numpy.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(h, w, 4)
+    x0, y0, x1, y1 = rect
+    x0, y0 = max(0, x0 - margin), max(0, y0 - margin)
+    x1, y1 = min(w, x1 + margin), min(h, y1 + margin)
+    part = numpy.ascontiguousarray(pixels[y0:y1, x0:x1, :])
+    out = bpy.data.images.new("crop", x1 - x0, y1 - y0, alpha=True)
+    out.pixels.foreach_set(part.ravel())
+    out.filepath_raw = os.path.join(OUT, name)
+    out.file_format = 'PNG'
+    out.save()
+    bpy.data.images.remove(image); bpy.data.images.remove(out)
+    os.remove(full)
+    print("CROP", name, x1 - x0, y1 - y0)
 
 def mouse(window, x, y, kind='MOUSEMOVE', value='NOTHING'):
     window.event_simulate(type=kind, value=value, x=int(x), y=int(y))
@@ -209,10 +253,13 @@ if "install" in PHASES:
             bpy.ops.wm.window_close()
         bpy.ops.wm.save_userpref()
 
-# ---------------------------------------------------------------- panel
-if "panel" in PHASES:
+# ---------------------------------------------------------------- sidebar
+if "panel" in PHASES or "mixamo" in PHASES:
     @step(0.8)
     def open_sidebar():
+        if "mixamo" in PHASES:
+            # Slightly larger interface text, so the cropped images read well in the docs.
+            bpy.context.preferences.view.ui_scale = 1.15
         w, a = find_area('VIEW_3D', main)
         a.spaces.active.show_region_ui = True
         state["view"] = save_view(a)
@@ -247,13 +294,15 @@ if "panel" in PHASES:
         x, y = state["edge"]
         mouse(main, x - 190, y, kind='LEFTMOUSE', value='RELEASE')
 
+# ---------------------------------------------------------------- panel
+if "panel" in PHASES:
     @step(0.8)
     def panel_empty_shot():
         w, a = find_area('VIEW_3D', main)
         r = region_of(a, 'UI')
         print("UI region after drag", r.x, r.y, r.width, r.height)
         mouse(main, 500, 500)
-        shot("04_sidebar_panel.png")
+        crop("04_sidebar_panel.png", panel_rect())
 
     @step(1.5)
     def add_files_browser():
@@ -296,7 +345,7 @@ if "panel" in PHASES:
 
     @step(0.8)
     def filled_shot():
-        shot("06_inputs_and_output.png")
+        crop("06_inputs_and_output.png", panel_rect())
 
     @step(1.5)
     def add_folder_browser():
@@ -326,7 +375,7 @@ if "panel" in PHASES:
 
     @step(1.0)
     def validate_shot():
-        shot("08_check_files.png")
+        crop("08_check_files.png", panel_rect())
 
     @step(2.5)
     def export():
@@ -342,7 +391,7 @@ if "panel" in PHASES:
 
     @step(1.0)
     def result_shot():
-        shot("09_export_result.png")
+        crop("09_export_result.png", panel_rect())
 
     @step(1.5)
     def nla_workspace():
@@ -397,7 +446,7 @@ if "panel" in PHASES:
 
     @step(1.0)
     def problems_shot():
-        shot("11_skipped_files_report.png")
+        crop("11_skipped_files_report.png", panel_rect())
 
     @step(1.0)
     def overwrite_prepare():
@@ -415,7 +464,8 @@ if "panel" in PHASES:
 
     @step(0.8)
     def overwrite_shot():
-        shot("12_confirm_overwrite.png")
+        r = panel_rect()
+        crop("12_confirm_overwrite.png", (r[0] - 250, r[3] - 490, r[2], r[3]))
         main.event_simulate(type='ESC', value='PRESS')
 
     @step(0.8)
@@ -437,7 +487,144 @@ if "panel" in PHASES:
     @step(0.8)
     def advanced_shot():
         mouse(main, 500, 500)
-        shot("13_advanced_settings.png")
+        crop("13_advanced_settings.png", panel_rect())
+
+# ---------------------------------------------------------------- mixamo
+# A real character and ten real clips from Mixamo, laid out as
+#     <root>\Mixamo\David_Tpose.fbx
+#     <root>\Mixamo\Animations\*.fbx
+#     <root>\Mixamo\Merged\          (empty)
+# Images are cropped to the part of the window each step is about.
+MIXAMO = os.path.join(ROOT, "Mixamo")
+if "mixamo" in PHASES:
+    def sidebar():
+        w, a = find_area('VIEW_3D', main)
+        return a, area_rect(a, 'UI')
+
+    @step(1.5)
+    def m_add_browser():
+        w, a = find_area('VIEW_3D', main)
+        with ctx(w, a):
+            bpy.ops.gcaio.add_animation('INVOKE_DEFAULT')
+
+    @step(1.0)
+    def m_add_setup():
+        w, a = find_area('FILE_BROWSER')
+        space = a.spaces.active
+        space.show_region_toolbar = False
+        space.params.directory = os.path.join(MIXAMO, "Animations", "").encode()
+
+    @step(1.0)
+    def m_add_select():
+        w, a = find_area('FILE_BROWSER')
+        with ctx(w, a):
+            bpy.ops.file.select_all(action='SELECT')
+
+    @step(1.0)
+    def m_add_shot():
+        w, a = find_area('FILE_BROWSER')
+        shot("02_select_mixamo_animations.png", w)
+
+    @step(1.2)
+    def m_add_execute():
+        w, a = find_area('FILE_BROWSER')
+        with ctx(w, a):
+            bpy.ops.file.execute()
+
+    @step(1.0)
+    def m_fill():
+        s = settings()
+        s.tpose_fbx = os.path.join(MIXAMO, "David_Tpose.fbx")
+        print("SUGGESTED", s.output_fbx)
+        s.output_fbx = os.path.join(MIXAMO, "Merged", "David_All_Animations.fbx")
+        s.active_animation_index = 0
+        mouse(main, 200, 200)
+
+    @step(1.0)
+    def m_filled_shot():
+        crop("03_panel_ready.png", sidebar()[1])
+
+    @step(1.5)
+    def m_validate():
+        w, a = find_area('VIEW_3D', main)
+        with ctx(w, a):
+            bpy.ops.gcaio.validate()
+
+    @step(1.0)
+    def m_validate_shot():
+        crop("04_check_files.png", sidebar()[1])
+
+    @step(6.0)
+    def m_export():
+        w, a = find_area('VIEW_3D', main)
+        with ctx(w, a):
+            print("EXPORT", bpy.ops.gcaio.merge_export('INVOKE_DEFAULT'))
+
+    @step(1.5)
+    def m_frame():
+        w, a = find_area('VIEW_3D', main)
+        scene = main.scene
+        print("SCENE NOW", scene.name)
+        arm = next(o for o in scene.objects if o.type == 'ARMATURE')
+        strip = arm.animation_data.nla_tracks[0].strips["Mma Kick"]
+        scene.frame_set(int(strip.frame_start + 0.45 * (strip.frame_end - strip.frame_start)))
+        for o in scene.objects:
+            o.select_set(o.type in {'ARMATURE', 'MESH'})
+        bpy.context.view_layer.objects.active = arm
+        space = a.spaces.active
+        space.overlay.show_bones = False
+        space.shading.type = 'MATERIAL'
+        set_view(a, (0.0, 0.0, 0.9), 3.6, (80, 0, 30), shift=0.75)
+        for o in scene.objects:
+            o.select_set(False)
+
+    @step(5.0)
+    def m_result_wait():
+        pass  # material preview compiles its shaders
+
+    @step(1.0)
+    def m_result_shot():
+        a, ui = sidebar()
+        crop("05_merged_result.png", area_rect(a))
+
+    @step(1.5)
+    def m_nla_workspace():
+        main.workspace = bpy.data.workspaces["Animation"]
+
+    @step(1.0)
+    def m_nla_setup():
+        w, a = find_area('DOPESHEET_EDITOR', main)
+        a.ui_type = 'NLA_EDITOR'
+        scene = main.scene
+        arm = next(o for o in scene.objects if o.type == 'ARMATURE')
+        strip = arm.animation_data.nla_tracks[0].strips["Hip Hop Dancing"]
+        scene.frame_set(int((strip.frame_start + strip.frame_end) / 2))
+        for area in main.screen.areas:
+            if area.type == 'VIEW_3D':
+                area.spaces.active.overlay.show_bones = False
+                area.spaces.active.shading.type = 'MATERIAL'
+
+    @step(1.0)
+    def m_nla_frame():
+        for a in main.screen.areas:
+            if a.type == 'NLA_EDITOR':
+                with ctx(main, a):
+                    bpy.ops.nla.view_all()
+            elif a.type == 'VIEW_3D':
+                with ctx(main, a):
+                    bpy.ops.view3d.view_all()
+
+    @step(5.0)
+    def m_nla_wait():
+        pass
+
+    @step(1.0)
+    def m_nla_shot():
+        nla = next(a for a in main.screen.areas if a.type == 'NLA_EDITOR')
+        views = [a for a in main.screen.areas if a.type == 'VIEW_3D']
+        big = max(views, key=lambda a: a.width * a.height)
+        crop("06_review_nla_takes.png", union(area_rect(nla), area_rect(big)))
+        main.workspace = bpy.data.workspaces["Layout"]
 
 @step(0)
 def quit_blender():

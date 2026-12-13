@@ -2,7 +2,7 @@
 
 **Game Character All in One** 2.1.0, by [tiho.studio](https://tiho.studio/).
 
-Run on 12 December 2026, and run again the same day after the documentation was finished (same results; the add-on code did not change in between). This page separates what was actually run from what was not.
+Run on 12 December 2026, and run again the same day after the documentation was finished (same results; the add-on code did not change in between). The Mixamo example in section 7 was run on 13 December 2026 with the same add-on code. This page separates what was actually run from what was not.
 
 ## Summary
 
@@ -10,7 +10,9 @@ Run on 12 December 2026, and run again the same day after the documentation was 
 |---|---|
 | Integration tests in Blender 5.3.0 | **46 of 46 passed** |
 | Install, enable, disable, re-install, remove | **20 of 20 checks passed** |
-| Take list in 3ds Max 2027 | **4 of 4 takes listed with the expected names** |
+| Take list in 3ds Max 2027 | **4 of 4 takes listed with the expected names** (synthetic file), **10 of 10** (Mixamo file) |
+| A real Mixamo character with 10 Mixamo animations | **10 takes, each matching its source within 0.003 cm on all 65 bones** |
+| Motion of an imported take in 3ds Max | **Mma Kick matches its source within 0.001 cm**; other clips differ by more than 70 cm |
 | Click on the tiho.studio button | Reaches the system browser call with `https://tiho.studio/`; the browser launch itself was intercepted |
 | Documentation screenshots | 13 Blender captures and 1 3ds Max capture, all genuine, taken after the last change to the add-on code |
 | Offline HTML manual | Builds with every link, section anchor and image resolved; looked at in Microsoft Edge in light, dark and narrow layouts |
@@ -27,12 +29,12 @@ Run on 12 December 2026, and run again the same day after the documentation was 
 ## Not tested
 
 - **Blender 5.1 and 4.5 LTS.** Neither is installed on the test machine. The add-on declares Blender 5.3 as its minimum for that reason.
-- **Real Character Creator, AccuRig and Cascadeur exports.** Only the synthetic character was used. The fixtures imitate animation-only files that start in a pose, files with a mesh, mixed frame rates and mismatched skeletons, but files from those tools may differ in ways the fixtures do not cover.
+- **Real Character Creator, AccuRig and Cascadeur exports.** A real Mixamo character and real Mixamo clips were tested (section 7); files from those three tools were not. The fixtures imitate animation-only files that start in a pose, files with a mesh, mixed frame rates and mismatched skeletons, but files from those tools may differ in ways the fixtures do not cover.
 - **Unity and Unreal Engine imports.** Unity is installed on the test machine but no import was run.
-- **Per-take motion inside 3ds Max.** The take list was read from the import dialog. The motion of each take after import was not compared with its source in 3ds Max; it was compared in Blender.
+- **Every take inside 3ds Max.** One take (Mma Kick of the Mixamo file) was imported in 3ds Max and its motion compared with the source. The other takes were compared in Blender only.
 - **macOS and Linux desktops.**
 - **An actual browser opening.** See below.
-- **Textures.** Material names and slots are checked; texture files are not part of the fixtures.
+- **Textures.** Material names and slots are checked by the automated tests. In the Mixamo example the textures showed in Blender's material preview after the merge; texture paths in 3ds Max were not checked.
 
 ## 1. Integration tests
 
@@ -157,7 +159,7 @@ So: nothing is opened when the add-on loads or the panel is drawn, and one click
 
 ## 5. Screenshots
 
-All images in `docs/screenshots/` are real captures. The Blender ones were made by `scripts/capture_screenshots.py`, which starts Blender with a fresh profile, installs the built add-on through the Preferences file browser, and drives the panel. Paths in them point to a temporary demo drive. Each image was looked at before being committed; none shows a personal path, account or private asset.
+All images in `docs/screenshots/` are real captures. Most Blender ones are cropped to the part of the window a step is about; nothing in them was drawn or edited. The Blender ones were made by `scripts/capture_screenshots.py`, which starts Blender with a fresh profile, installs the built add-on through the Preferences file browser, and drives the panel. Paths in them point to a temporary demo drive. Each image was looked at before being committed; none shows a personal path, account or private asset.
 
 | Image | Shows |
 |---|---|
@@ -176,6 +178,19 @@ All images in `docs/screenshots/` are real captures. The Blender ones were made 
 | 13_advanced_settings | Advanced Settings |
 | 14_3ds_max_animation_take_list | 3ds Max FBX import dialog, take list open |
 
+The Mixamo example in `docs/screenshots/mixamo/` (section 7):
+
+| Image | Shows |
+|---|---|
+| 01_mixamo_download_settings | Mixamo's download dialog for an animation, cropped from the browser |
+| 02_select_mixamo_animations | Ten Mixamo files selected in Blender's file browser |
+| 03_panel_ready | The panel with the Mixamo character, ten clips and the output |
+| 04_check_files | Result of **Check Files** |
+| 05_merged_result | The merged character mid-kick and the Results panel |
+| 06_review_nla_takes | Ten strips in the NLA editor |
+| 07_3ds_max_take_list | The ten takes in the 3ds Max import dialog |
+| 08_3ds_max_mma_kick | The Mma Kick take imported in 3ds Max, frame 22 (cropped and scaled down) |
+
 The illustrations and historical captures that came with version 2.0.1 are not used.
 
 ## 6. Offline manual
@@ -183,6 +198,48 @@ The illustrations and historical captures that came with version 2.0.1 are not u
 `python scripts/build_docs.py` built `docs/manual/index.html` from the eleven Markdown pages. The build checks every link between pages, every section anchor and every image, and stops on any that is missing; none was. The standalone version with embedded screenshots was also built (about 3.8 MB).
 
 The page was opened in Microsoft Edge (headless) and looked at in a light and a dark colour scheme and at a narrow, phone-like width. It was also printed to PDF without errors; the printed layout itself was not inspected. It was not tried in Firefox or Safari.
+
+## 7. A real Mixamo character
+
+Run by hand, not part of the automated tests, because the Mixamo files may not be redistributed.
+
+**Files.** From mixamo.com, with the character David selected: the character as FBX Binary in T-pose (`Ch28_nonPBR.fbx`, 50 MB, renamed `David_Tpose.fbx`) and ten animations as FBX Binary, Without Skin, 30 FPS, no keyframe reduction: Breathing Idle, Dying, Hip Hop Dancing, Jump, Mma Kick, Punching, Reaction, Running, Walking, Waving.
+
+**Merge in Blender 5.3.0**, once in the background and once in a real window for the screenshots. Both gave:
+
+```text
+Exported 10 take(s), skipped 0.
+Verified the written file: 10 take(s), 65 bones, 6 skinned mesh(es), 30 FPS.
+```
+
+All ten clips were reported as saved in a different rest pose and rebuilt. That is how Mixamo stores animations downloaded without skin.
+
+**Motion in Blender.** The merged file was imported into an empty Blender. Each take was compared with its own Mixamo file, also imported: the world position of every one of the 65 bones on every frame.
+
+```text
+Breathing Idle   299 frames  max bone error 0.002 cm
+Dying            133 frames  max bone error 0.002 cm
+Hip Hop Dancing  191 frames  max bone error 0.002 cm
+Jump              29 frames  max bone error 0.001 cm
+Mma Kick          49 frames  max bone error 0.003 cm
+Punching          31 frames  max bone error 0.002 cm
+Reaction          56 frames  max bone error 0.003 cm
+Running           20 frames  max bone error 0.002 cm
+Walking           32 frames  max bone error 0.001 cm
+Waving            17 frames  max bone error 0.000 cm
+```
+
+**3ds Max 2027.** `scripts/max_list_takes.ps1` read the take list from the import dialog: `No animation`, then the ten take names in order. With `-Take "Mma Kick"` it chose that take in the dialog, imported the file (72 objects) and recorded the positions of the head, both hands and both feet on frames 0 to 120. The distances between those five bones were compared with the source `Mma Kick.fbx` in Blender:
+
+```text
+Mma Kick.fbx   best frame offset 0   max distance error 0.001 cm
+Punching.fbx   best frame offset -2  max distance error 79.089 cm
+Jump.fbx       best frame offset 2   max distance error 73.524 cm
+```
+
+So the take named Mma Kick in 3ds Max carries the Mma Kick motion, frame for frame. Distances were used because they do not depend on the axis and unit settings of the import; with the import settings on the test machine the character stood along the Y axis in 3ds Max.
+
+Running the 3ds Max script changed one setting there: the FBX importer remembers the import mode the script sets (`Add`). During this work 3ds Max was also closed by force once, after a script error; at the next start it showed its *Startup Failure Detection* prompt, which was answered with **Continue Without Restore**, so no settings were reset.
 
 ## Continuous integration
 
